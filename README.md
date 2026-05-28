@@ -1,6 +1,6 @@
 # DevShortcuts v2.0
 
-**59 atalhos PowerShell** para acelerar tarefas cotidianas de desenvolvimento no Windows.
+**61 atalhos PowerShell** para acelerar tarefas cotidianas de desenvolvimento no Windows.
 
 Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e muito mais.
 
@@ -53,24 +53,58 @@ devhelp ml-env       # Ambiente de Machine Learning
 
 ## 🎯 Grupos de Atalhos
 
-### Git (10 atalhos)
-Comandos Git simplificados com prompts interativos.
+### Git (11 atalhos)
+Comandos Git simplificados com prompts interativos e semi-automação.
 
-- `gs` - git status
-- `ga` - git add .
-- `gcom` - git commit (prompt interativo para mensagem)
-- `gpush` - git push
-- `gpull` - git pull
+- `gs` - git status (verifica se está em repo Git)
+- `ga` - git add . (confirma adição de arquivos)
+- `gcom` - git commit com prompt inteligente:
+  - Mostra arquivos no staging
+  - Sugere convenções de commit (feat, fix, docs, etc)
+  - Valida se há arquivos staged
+- `gpush` - git push com detecção automática:
+  - Detecta remote configurado
+  - Detecta branch atual
+  - Configura upstream se necessário
+  - Pergunta se quer adicionar remote se não existir
+- `gpull` - git pull com detecção automática:
+  - Detecta remote configurado
+  - Detecta branch atual
+  - Configura upstream se necessário
 - `glog` - git log (últimos 20 commits em grafo)
 - `gb` - git branch (lista branches)
-- `gco` - git checkout (prompt com lista de branches)
+- `gco` - git checkout com prompt melhorado:
+  - Lista branches numeradas
+  - Marca branch atual com *
+  - Valida se já está na branch selecionada
 - `gdiff` - git diff
-- `gnew` - Cria nova branch e faz checkout
+- `gnew` - Cria nova branch com escolha de base:
+  - [1] Branch atual
+  - [2] main
+  - [3] Outra branch (especificar)
+- `ginit` - Inicializa repositório Git semi-automático:
+  - Pergunta nome do repositório (padrão: nome da pasta)
+  - Pergunta branch padrão (padrão: main)
+  - Opcional: adicionar remote origin
+  - Opcional: criar primeiro commit
+  - Opcional: fazer push inicial
 
 > **Nota:** Os comandos `gc`, `gp` e `gl` foram renomeados para `gcom`, `gpush` e `gpull` respectivamente para evitar conflitos com aliases nativos do PowerShell (Get-Content, Get-ItemProperty, Get-Location).
 
-### Docker (9 atalhos)
-Gerenciamento de containers e Docker Compose.
+#### Exemplo de uso do ginit:
+```powershell
+ginit
+# Nome do repositorio [padrao: minha-app]: minha-api
+# Branch padrao [main]: main
+# Adicionar remote origin? [s/N]: s
+# URL do repositorio remoto: https://github.com/user/minha-api.git
+# Criar primeiro commit? [s/N]: s
+# Mensagem do commit [Initial commit]: feat: inicializa projeto
+# Fazer push para origin? [s/N]: s
+```
+
+### Docker (10 atalhos)
+Gerenciamento de containers e Docker Compose com geração inteligente de arquivos.
 
 - `dps` - docker ps (containers ativos)
 - `dpsa` - docker ps -a (todos os containers)
@@ -81,6 +115,85 @@ Gerenciamento de containers e Docker Compose.
 - `dlogs` - docker compose logs -f (logs em tempo real)
 - `dexec` - docker exec -it (prompt com lista de containers)
 - `dclean` - Remove containers e imagens paradas
+- `dinit` - Gera arquivos Docker personalizados com detecção inteligente:
+  - **Leitura automática do .env:**
+    - APP_NAME (nome do container)
+    - APP_PORT (porta da aplicação)
+    - DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (PostgreSQL)
+    - REDIS_URL (cache Redis)
+  - **Detecção de tipo de projeto:**
+    - Django (detecta manage.py)
+    - Python (detecta requirements.txt)
+    - Node.js (detecta package.json)
+    - Java (detecta pom.xml)
+    - Go (detecta go.mod)
+  - **Detecção de virtualenv:**
+    - Detecta venv ou .venv automaticamente
+    - Extrai versão do Python instalada
+    - Usa na imagem base (ex: python:3.11-slim)
+  - **Geração personalizada:**
+    - Dockerfile otimizado para o tipo de projeto
+    - docker-compose.yml com serviços detectados
+    - .dockerignore com exclusões apropriadas
+  - **Configuração de serviços:**
+    - PostgreSQL (se DB_* no .env)
+    - Redis (se REDIS_URL no .env)
+    - Volumes persistentes para banco
+    - Dependências entre serviços
+
+#### Exemplo de uso do dinit:
+```powershell
+# 1. Crie seu .env primeiro
+env-new
+# Edite com suas configurações
+
+# 2. Execute dinit
+dinit
+# Detecta: Django, Python 3.11 do venv
+# Lê do .env: APP_NAME=minha-api, APP_PORT=8000
+# Detecta: PostgreSQL e Redis configurados
+# Gera: Dockerfile + docker-compose.yml + .dockerignore
+
+# 3. Inicie os containers
+dup
+# Inicia: app + db + redis em containers
+```
+
+#### Arquivos gerados pelo dinit (exemplo Django):
+
+**Dockerfile:**
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y gcc
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+EXPOSE 8000
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+```
+
+**docker-compose.yml:**
+```yaml
+version: '3.8'
+services:
+  app:
+    build: .
+    container_name: minha-api
+    ports: ["8000:8000"]
+    env_file: .env
+    depends_on: [db, redis]
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: api_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret123
+  redis:
+    image: redis:7-alpine
+```
 
 ### .env (4 atalhos)
 Gerenciamento de variáveis de ambiente.

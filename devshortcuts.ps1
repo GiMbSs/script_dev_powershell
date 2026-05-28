@@ -98,8 +98,8 @@ function global:Show-DevHelp {
     Write-Host ''
     Write-Host '  Grupo        Atalhos   Descricao' -ForegroundColor White
     Write-Host '  -----        -------   ---------' -ForegroundColor DarkGray
-    Write-Host '  ' -NoNewline; Write-Host 'git          10        ' -ForegroundColor Green -NoNewline; Write-Host 'Comandos Git [status, commit, push...]'
-    Write-Host '  ' -NoNewline; Write-Host 'docker       9         ' -ForegroundColor Green -NoNewline; Write-Host 'Gerenciar containers e compose'
+    Write-Host '  ' -NoNewline; Write-Host 'git          11        ' -ForegroundColor Green -NoNewline; Write-Host 'Comandos Git [status, commit, push...]'
+    Write-Host '  ' -NoNewline; Write-Host 'docker       10        ' -ForegroundColor Green -NoNewline; Write-Host 'Gerenciar containers e compose'
     Write-Host '  ' -NoNewline; Write-Host 'env          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Arquivos .env e variaveis'
     Write-Host '  ' -NoNewline; Write-Host 'dev          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, deps e servidores'
     Write-Host '  ' -NoNewline; Write-Host 'sys          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Utilidades do sistema'
@@ -128,13 +128,14 @@ function global:Show-GitHelp {
     Write-Host '  ' -NoNewline; Write-Host 'gs       ' -ForegroundColor Green -NoNewline; Write-Host 'git status'
     Write-Host '  ' -NoNewline; Write-Host 'ga       ' -ForegroundColor Green -NoNewline; Write-Host 'git add .'
     Write-Host '  ' -NoNewline; Write-Host 'gcom     ' -ForegroundColor Green -NoNewline; Write-Host 'git commit [prompt interativo]'
-    Write-Host '  ' -NoNewline; Write-Host 'gpush    ' -ForegroundColor Green -NoNewline; Write-Host 'git push'
-    Write-Host '  ' -NoNewline; Write-Host 'gpull    ' -ForegroundColor Green -NoNewline; Write-Host 'git pull'
+    Write-Host '  ' -NoNewline; Write-Host 'gpush    ' -ForegroundColor Green -NoNewline; Write-Host 'git push [detecta remote/branch]'
+    Write-Host '  ' -NoNewline; Write-Host 'gpull    ' -ForegroundColor Green -NoNewline; Write-Host 'git pull [detecta remote/branch]'
     Write-Host '  ' -NoNewline; Write-Host 'glog     ' -ForegroundColor Green -NoNewline; Write-Host 'git log --oneline --graph [ultimos 20]'
     Write-Host '  ' -NoNewline; Write-Host 'gb       ' -ForegroundColor Green -NoNewline; Write-Host 'git branch'
     Write-Host '  ' -NoNewline; Write-Host 'gco      ' -ForegroundColor Green -NoNewline; Write-Host 'git checkout [prompt de branches]'
     Write-Host '  ' -NoNewline; Write-Host 'gdiff    ' -ForegroundColor Green -NoNewline; Write-Host 'git diff'
-    Write-Host '  ' -NoNewline; Write-Host 'gnew     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria nova branch e faz checkout'
+    Write-Host '  ' -NoNewline; Write-Host 'gnew     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria nova branch [escolha base]'
+    Write-Host '  ' -NoNewline; Write-Host 'ginit    ' -ForegroundColor Green -NoNewline; Write-Host 'Inicializa repositorio [semi-automatico]'
     Write-Host ''
 }
 
@@ -152,6 +153,7 @@ function global:Show-DockerHelp {
     Write-Host '  ' -NoNewline; Write-Host 'dlogs      ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose logs -f'
     Write-Host '  ' -NoNewline; Write-Host 'dexec      ' -ForegroundColor Green -NoNewline; Write-Host 'docker exec -it [prompt de container]'
     Write-Host '  ' -NoNewline; Write-Host 'dclean     ' -ForegroundColor Green -NoNewline; Write-Host 'Remove containers e imagens paradas'
+    Write-Host '  ' -NoNewline; Write-Host 'dinit      ' -ForegroundColor Green -NoNewline; Write-Host 'Gera Dockerfile e compose personalizados'
     Write-Host ''
 }
 
@@ -803,10 +805,68 @@ function global:Show-DepsHelp {
 #  GIT
 # ============================================================
 
-function global:gs { git status }
-function global:ga { git add . }
+function global:Test-GitRepo {
+    $gitDir = git rev-parse --git-dir 2>$null
+    return ($null -ne $gitDir)
+}
+
+function global:Get-CurrentBranch {
+    if (Test-GitRepo) {
+        return git branch --show-current 2>$null
+    }
+    return $null
+}
+
+function global:Get-RemoteUrl {
+    if (Test-GitRepo) {
+        return git remote get-url origin 2>$null
+    }
+    return $null
+}
+
+function global:gs {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        Write-Host 'Use ginit para criar um novo repositorio' -ForegroundColor Yellow
+        return
+    }
+    git status
+}
+
+function global:ga {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    git add .
+    Write-Host 'Arquivos adicionados ao staging' -ForegroundColor Green
+}
 
 function global:gcom {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    $staged = git diff --cached --name-only 2>$null
+    if (-not $staged) {
+        Write-Host 'Nenhum arquivo no staging. Use ga primeiro' -ForegroundColor Yellow
+        return
+    }
+    
+    Write-Host ''
+    Write-Host '  Arquivos no staging:' -ForegroundColor Cyan
+    $staged | ForEach-Object { Write-Host ('    ' + $_) -ForegroundColor White }
+    Write-Host ''
+    
+    Write-Host '  Convencoes de commit:' -ForegroundColor Yellow
+    Write-Host '    feat: nova funcionalidade' -ForegroundColor DarkGray
+    Write-Host '    fix: correcao de bug' -ForegroundColor DarkGray
+    Write-Host '    docs: documentacao' -ForegroundColor DarkGray
+    Write-Host '    style: formatacao' -ForegroundColor DarkGray
+    Write-Host '    refactor: refatoracao' -ForegroundColor DarkGray
+    Write-Host ''
+    
     $msg = Read-Host 'Mensagem do commit'
     if ($msg) {
         git commit -m $msg
@@ -815,49 +875,311 @@ function global:gcom {
     }
 }
 
-function global:gpush { git push }
-function global:gpull { git pull }
+function global:gpush {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    $branch = Get-CurrentBranch
+    $remote = Get-RemoteUrl
+    
+    if (-not $remote) {
+        Write-Host 'Nenhum remote configurado' -ForegroundColor Yellow
+        $addRemote = Read-Host 'Deseja adicionar um remote? [s/N]'
+        if ($addRemote -eq 's') {
+            $url = Read-Host 'URL do repositorio remoto'
+            if ($url) {
+                git remote add origin $url
+                $remote = $url
+            } else {
+                Write-Host 'Operacao cancelada' -ForegroundColor Yellow
+                return
+            }
+        } else {
+            Write-Host 'Push cancelado' -ForegroundColor Yellow
+            return
+        }
+    }
+    
+    Write-Host ('Push para: ' + $remote) -ForegroundColor Cyan
+    Write-Host ('Branch: ' + $branch) -ForegroundColor Cyan
+    
+    $tracking = git rev-parse --abbrev-ref ('@{upstream}') 2>$null
+    if (-not $tracking) {
+        Write-Host 'Configurando upstream...' -ForegroundColor Yellow
+        git push -u origin $branch
+    } else {
+        git push
+    }
+}
 
-function global:glog { git log --oneline --graph --decorate -20 }
-function global:gb { git branch }
+function global:gpull {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    $branch = Get-CurrentBranch
+    $remote = Get-RemoteUrl
+    
+    if (-not $remote) {
+        Write-Host 'Nenhum remote configurado' -ForegroundColor Yellow
+        return
+    }
+    
+    Write-Host ('Pull de: ' + $remote) -ForegroundColor Cyan
+    Write-Host ('Branch: ' + $branch) -ForegroundColor Cyan
+    
+    $tracking = git rev-parse --abbrev-ref ('@{upstream}') 2>$null
+    if (-not $tracking) {
+        Write-Host 'Configurando upstream...' -ForegroundColor Yellow
+        git pull -u origin $branch
+    } else {
+        git pull
+    }
+}
+
+function global:glog {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    git log --oneline --graph --decorate -20
+}
+
+function global:gb {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    git branch
+}
 
 function global:gco {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
     $branches = git branch --format='%(refname:short)' 2>$null
     if (-not $branches) {
         Write-Host 'Nenhuma branch encontrada' -ForegroundColor Yellow
         return
     }
+    
+    $current = Get-CurrentBranch
     Write-Host ''
+    Write-Host ('  Branch atual: ' + $current) -ForegroundColor Cyan
     Write-Host '  Branches disponiveis:' -ForegroundColor Cyan
     $i = 1
     $branchList = @($branches)
     foreach ($b in $branchList) {
-        Write-Host ('  [' + $i + '] ' + $b)
+        if ($b -eq $current) {
+            Write-Host ('  [' + $i + '] ' + $b + ' *') -ForegroundColor Green
+        } else {
+            Write-Host ('  [' + $i + '] ' + $b)
+        }
         $i++
     }
     Write-Host ''
+    
     $choice = Read-Host '  Escolha o numero'
     if ($choice -match '^\d+$' -and [int]$choice -ge 1 -and [int]$choice -le $branchList.Count) {
-        git checkout $branchList[[int]$choice - 1]
+        $selected = $branchList[[int]$choice - 1]
+        if ($selected -eq $current) {
+            Write-Host 'Ja esta nesta branch' -ForegroundColor Yellow
+        } else {
+            git checkout $selected
+        }
     } else {
         Write-Host '  Opcao invalida' -ForegroundColor Red
     }
 }
 
-function global:gdiff { git diff }
+function global:gdiff {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    git diff
+}
 
 function global:gnew {
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
     $name = Read-Host 'Nome da nova branch'
-    if ($name) {
-        git checkout -b $name
-    } else {
+    if (-not $name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
+        return
+    }
+    
+    $branches = git branch --format='%(refname:short)' 2>$null
+    $current = Get-CurrentBranch
+    
+    Write-Host ''
+    Write-Host '  Criar a partir de:' -ForegroundColor Cyan
+    Write-Host ('  [1] Branch atual: ' + $current) -ForegroundColor White
+    Write-Host '  [2] main' -ForegroundColor White
+    Write-Host '  [3] Outra branch' -ForegroundColor White
+    Write-Host ''
+    
+    $choice = Read-Host '  Escolha'
+    switch ($choice) {
+        '1' {
+            git checkout -b $name
+        }
+        '2' {
+            git checkout main 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host 'Branch main nao existe, usando branch atual' -ForegroundColor Yellow
+                git checkout -b $name
+            } else {
+                git checkout -b $name
+            }
+        }
+        '3' {
+            $baseBranch = Read-Host 'Nome da branch base'
+            if ($baseBranch) {
+                git checkout $baseBranch 2>$null
+                if ($LASTEXITCODE -eq 0) {
+                    git checkout -b $name
+                } else {
+                    Write-Host 'Branch base nao encontrada' -ForegroundColor Red
+                }
+            }
+        }
+        default {
+            git checkout -b $name
+        }
+    }
+}
+
+function global:ginit {
+    Write-Host ''
+    Write-Host '  Inicializar Repositorio Git' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
+    Write-Host ''
+    
+    if (Test-GitRepo) {
+        Write-Host '  Ja existe um repositorio Git aqui' -ForegroundColor Yellow
+        $reinit = Read-Host '  Deseja reinicializar? [s/N]'
+        if ($reinit -ne 's') {
+            Write-Host '  Cancelado' -ForegroundColor Yellow
+            return
+        }
+    }
+    
+    $repoName = Read-Host 'Nome do repositorio [padrao: nome da pasta]'
+    if (-not $repoName) {
+        $repoName = Split-Path -Leaf (Get-Location)
+    }
+    
+    $defaultBranch = Read-Host 'Branch padrao [main]'
+    if (-not $defaultBranch) {
+        $defaultBranch = 'main'
+    }
+    
+    Write-Host ''
+    Write-Host ('  Inicializando repositorio: ' + $repoName) -ForegroundColor Cyan
+    Write-Host ('  Branch padrao: ' + $defaultBranch) -ForegroundColor Cyan
+    Write-Host ''
+    
+    git init -b $defaultBranch
+    
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host '  Repositorio criado!' -ForegroundColor Green
+        
+        $addRemote = Read-Host '  Adicionar remote origin? [s/N]'
+        if ($addRemote -eq 's') {
+            $url = Read-Host '  URL do repositorio remoto'
+            if ($url) {
+                git remote add origin $url
+                Write-Host ('  Remote adicionado: ' + $url) -ForegroundColor Green
+            }
+        }
+        
+        $firstCommit = Read-Host '  Criar primeiro commit? [s/N]'
+        if ($firstCommit -eq 's') {
+            git add .
+            $msg = Read-Host '  Mensagem do commit [Initial commit]'
+            if (-not $msg) {
+                $msg = 'Initial commit'
+            }
+            git commit -m $msg
+            Write-Host '  Primeiro commit criado!' -ForegroundColor Green
+            
+            if ($addRemote -eq 's') {
+                $pushNow = Read-Host '  Fazer push para origin? [s/N]'
+                if ($pushNow -eq 's') {
+                    git push -u origin $defaultBranch
+                }
+            }
+        }
+        
+        Write-Host ''
+        Write-Host '  Repositorio pronto!' -ForegroundColor Green
+        Write-Host '  Use gs para ver o status' -ForegroundColor Yellow
+    } else {
+        Write-Host '  Erro ao criar repositorio' -ForegroundColor Red
     }
 }
 
 # ============================================================
 #  DOCKER
 # ============================================================
+
+function global:Get-EnvVar {
+    param([string]$VarName)
+    if (Test-Path ".env") {
+        $envContent = Get-Content ".env" -ErrorAction SilentlyContinue
+        foreach ($line in $envContent) {
+            if ($line -match "^$VarName=(.+)$") {
+                return $matches[1].Trim('"').Trim("'")
+            }
+        }
+    }
+    return $null
+}
+
+function global:Get-ProjectType {
+    if (Test-Path "manage.py") { return "django" }
+    if (Test-Path "requirements.txt") { return "python" }
+    if (Test-Path "package.json") { return "node" }
+    if (Test-Path "pom.xml") { return "java" }
+    if (Test-Path "go.mod") { return "go" }
+    return "unknown"
+}
+
+function global:Get-VenvPath {
+    if (Test-Path "venv") { return "venv" }
+    if (Test-Path ".venv") { return ".venv" }
+    return $null
+}
+
+function global:Get-PythonVersion {
+    $venvPath = Get-VenvPath
+    if ($venvPath) {
+        $pythonExe = Join-Path $venvPath "Scripts\python.exe"
+        if (Test-Path $pythonExe) {
+            $version = & $pythonExe --version 2>&1
+            if ($version -match "Python (\d+\.\d+)") {
+                return $matches[1]
+            }
+        }
+    }
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ($python) {
+        $version = python --version 2>&1
+        if ($version -match "Python (\d+\.\d+)") {
+            return $matches[1]
+        }
+    }
+    return "3.11"
+}
 
 function global:dps { docker ps }
 function global:dpsa { docker ps -a }
@@ -896,6 +1218,307 @@ function global:dclean {
     Write-Host 'Limpando imagens nao utilizadas...' -ForegroundColor Yellow
     docker image prune -f
     Write-Host 'Concluido' -ForegroundColor Green
+}
+
+function global:dinit {
+    Write-Host ''
+    Write-Host '  Gerar Arquivos Docker Personalizados' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    
+    $projectType = Get-ProjectType
+    $appName = Get-EnvVar "APP_NAME"
+    $appPort = Get-EnvVar "APP_PORT"
+    $dbHost = Get-EnvVar "DB_HOST"
+    $dbPort = Get-EnvVar "DB_PORT"
+    $dbName = Get-EnvVar "DB_NAME"
+    $dbUser = Get-EnvVar "DB_USER"
+    $dbPassword = Get-EnvVar "DB_PASSWORD"
+    $redisUrl = Get-EnvVar "REDIS_URL"
+    
+    if (-not $appName) {
+        $appName = Read-Host 'Nome da aplicacao [meu-app]'
+        if (-not $appName) { $appName = "meu-app" }
+    } else {
+        Write-Host ('  Nome detectado do .env: ' + $appName) -ForegroundColor Green
+    }
+    
+    Write-Host ''
+    Write-Host '  Tipo de projeto detectado:' -ForegroundColor Cyan
+    switch ($projectType) {
+        "django" { Write-Host '    Django (manage.py encontrado)' -ForegroundColor Green }
+        "python" { Write-Host '    Python (requirements.txt encontrado)' -ForegroundColor Green }
+        "node" { Write-Host '    Node.js (package.json encontrado)' -ForegroundColor Green }
+        "java" { Write-Host '    Java (pom.xml encontrado)' -ForegroundColor Green }
+        "go" { Write-Host '    Go (go.mod encontrado)' -ForegroundColor Green }
+        default { Write-Host '    Tipo nao identificado' -ForegroundColor Yellow }
+    }
+    Write-Host ''
+    
+    if ($projectType -eq "django" -or $projectType -eq "python") {
+        $pythonVersion = Get-PythonVersion
+        Write-Host ('  Versao Python detectada: ' + $pythonVersion) -ForegroundColor Green
+        
+        if (-not $appPort) {
+            $appPort = Read-Host 'Porta da aplicacao [8000]'
+            if (-not $appPort) { $appPort = "8000" }
+        } else {
+            Write-Host ('  Porta detectada do .env: ' + $appPort) -ForegroundColor Green
+        }
+        
+        $useDb = "n"
+        if ($dbHost -or $dbName) {
+            Write-Host ('  Banco de dados detectado no .env: ' + $dbName) -ForegroundColor Green
+            $useDb = "s"
+        } else {
+            $useDb = Read-Host '  Incluir PostgreSQL? [s/N]'
+            if ($useDb -eq "s") {
+                $dbPort = Read-Host '    Porta do PostgreSQL [5432]'
+                if (-not $dbPort) { $dbPort = "5432" }
+                $dbName = Read-Host '    Nome do banco [app_db]'
+                if (-not $dbName) { $dbName = "app_db" }
+                $dbUser = Read-Host '    Usuario [postgres]'
+                if (-not $dbUser) { $dbUser = "postgres" }
+                $dbPassword = Read-Host '    Senha [postgres]'
+                if (-not $dbPassword) { $dbPassword = "postgres" }
+            }
+        }
+        
+        $useRedis = "n"
+        if ($redisUrl) {
+            Write-Host ('  Redis detectado no .env: ' + $redisUrl) -ForegroundColor Green
+            $useRedis = "s"
+        } else {
+            $useRedis = Read-Host '  Incluir Redis? [s/N]'
+        }
+        
+        Write-Host ''
+        Write-Host '  Gerando Dockerfile...' -ForegroundColor Cyan
+        
+        $dockerfile = @"
+FROM python:$pythonVersion-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE $appPort
+
+"@
+        
+        if ($projectType -eq "django") {
+            $dockerfile += @"
+CMD ["python", "manage.py", "runserver", "0.0.0.0:$appPort"]
+"@
+        } else {
+            $dockerfile += @"
+CMD ["python", "app.py"]
+"@
+        }
+        
+        $dockerfile | Out-File -FilePath "Dockerfile" -Encoding utf8
+        Write-Host '  Dockerfile criado!' -ForegroundColor Green
+        
+        Write-Host '  Gerando docker-compose.yml...' -ForegroundColor Cyan
+        
+        $compose = @"
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: $appName
+    ports:
+      - "$appPort`:$appPort"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    restart: unless-stopped
+"@
+        
+        if ($useDb -eq "s") {
+            $compose += @"
+
+    depends_on:
+      - db
+"@
+        }
+        
+        if ($useRedis -eq "s") {
+            if ($useDb -eq "s") {
+                $compose = $compose -replace "      - db", "      - db`n      - redis"
+            } else {
+                $compose += @"
+
+    depends_on:
+      - redis
+"@
+            }
+        }
+        
+        if ($useDb -eq "s") {
+            $compose += @"
+
+  db:
+    image: postgres:15-alpine
+    container_name: $appName-db
+    environment:
+      POSTGRES_DB: $dbName
+      POSTGRES_USER: $dbUser
+      POSTGRES_PASSWORD: $dbPassword
+    ports:
+      - "$dbPort`:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+"@
+        }
+        
+        if ($useRedis -eq "s") {
+            $compose += @"
+
+  redis:
+    image: redis:7-alpine
+    container_name: $appName-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+"@
+        }
+        
+        if ($useDb -eq "s") {
+            $compose += @"
+
+volumes:
+  postgres_data:
+"@
+        }
+        
+        $compose | Out-File -FilePath "docker-compose.yml" -Encoding utf8
+        Write-Host '  docker-compose.yml criado!' -ForegroundColor Green
+        
+        Write-Host '  Gerando .dockerignore...' -ForegroundColor Cyan
+        $dockerignore = @"
+.git
+.gitignore
+.env
+.env.*
+*.md
+.vscode
+.idea
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+"@
+        $dockerignore | Out-File -FilePath ".dockerignore" -Encoding utf8
+        Write-Host '  .dockerignore criado!' -ForegroundColor Green
+        
+    } elseif ($projectType -eq "node") {
+        if (-not $appPort) {
+            $appPort = Read-Host 'Porta da aplicacao [3000]'
+            if (-not $appPort) { $appPort = "3000" }
+        } else {
+            Write-Host ('  Porta detectada do .env: ' + $appPort) -ForegroundColor Green
+        }
+        
+        Write-Host ''
+        Write-Host '  Gerando Dockerfile...' -ForegroundColor Cyan
+        
+        $dockerfile = @"
+FROM node:18-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY . .
+
+EXPOSE $appPort
+
+CMD ["npm", "start"]
+"@
+        
+        $dockerfile | Out-File -FilePath "Dockerfile" -Encoding utf8
+        Write-Host '  Dockerfile criado!' -ForegroundColor Green
+        
+        Write-Host '  Gerando docker-compose.yml...' -ForegroundColor Cyan
+        
+        $compose = @"
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: $appName
+    ports:
+      - "$appPort`:$appPort"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - /app/node_modules
+    restart: unless-stopped
+"@
+        
+        $compose | Out-File -FilePath "docker-compose.yml" -Encoding utf8
+        Write-Host '  docker-compose.yml criado!' -ForegroundColor Green
+        
+        Write-Host '  Gerando .dockerignore...' -ForegroundColor Cyan
+        $dockerignore = @"
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.*
+*.md
+.vscode
+.idea
+coverage/
+dist/
+"@
+        $dockerignore | Out-File -FilePath ".dockerignore" -Encoding utf8
+        Write-Host '  .dockerignore criado!' -ForegroundColor Green
+        
+    } else {
+        Write-Host '  Tipo de projeto nao suportado para geracao automatica' -ForegroundColor Yellow
+        Write-Host '  Use dinit-custom para criar arquivos personalizados' -ForegroundColor Yellow
+        return
+    }
+    
+    Write-Host ''
+    Write-Host '  Arquivos Docker criados com sucesso!' -ForegroundColor Green
+    Write-Host ''
+    Write-Host '  Proximos passos:' -ForegroundColor Cyan
+    Write-Host '    dup        - Iniciar containers' -ForegroundColor White
+    Write-Host '    dlogs      - Ver logs' -ForegroundColor White
+    Write-Host '    ddown      - Parar containers' -ForegroundColor White
+    Write-Host ''
 }
 
 # ============================================================
