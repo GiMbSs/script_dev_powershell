@@ -127,9 +127,9 @@ function global:Show-GitHelp {
     Write-Host ''
     Write-Host '  ' -NoNewline; Write-Host 'gs       ' -ForegroundColor Green -NoNewline; Write-Host 'git status'
     Write-Host '  ' -NoNewline; Write-Host 'ga       ' -ForegroundColor Green -NoNewline; Write-Host 'git add .'
-    Write-Host '  ' -NoNewline; Write-Host 'gc       ' -ForegroundColor Green -NoNewline; Write-Host 'git commit [prompt interativo]'
-    Write-Host '  ' -NoNewline; Write-Host 'gp       ' -ForegroundColor Green -NoNewline; Write-Host 'git push'
-    Write-Host '  ' -NoNewline; Write-Host 'gl       ' -ForegroundColor Green -NoNewline; Write-Host 'git pull'
+    Write-Host '  ' -NoNewline; Write-Host 'gcom     ' -ForegroundColor Green -NoNewline; Write-Host 'git commit [prompt interativo]'
+    Write-Host '  ' -NoNewline; Write-Host 'gpush    ' -ForegroundColor Green -NoNewline; Write-Host 'git push'
+    Write-Host '  ' -NoNewline; Write-Host 'gpull    ' -ForegroundColor Green -NoNewline; Write-Host 'git pull'
     Write-Host '  ' -NoNewline; Write-Host 'glog     ' -ForegroundColor Green -NoNewline; Write-Host 'git log --oneline --graph [ultimos 20]'
     Write-Host '  ' -NoNewline; Write-Host 'gb       ' -ForegroundColor Green -NoNewline; Write-Host 'git branch'
     Write-Host '  ' -NoNewline; Write-Host 'gco      ' -ForegroundColor Green -NoNewline; Write-Host 'git checkout [prompt de branches]'
@@ -806,7 +806,7 @@ function global:Show-DepsHelp {
 function global:gs { git status }
 function global:ga { git add . }
 
-function global:gc {
+function global:gcom {
     $msg = Read-Host 'Mensagem do commit'
     if ($msg) {
         git commit -m $msg
@@ -815,8 +815,8 @@ function global:gc {
     }
 }
 
-function global:gp { git push }
-function global:gl { git pull }
+function global:gpush { git push }
+function global:gpull { git pull }
 
 function global:glog { git log --oneline --graph --decorate -20 }
 function global:gb { git branch }

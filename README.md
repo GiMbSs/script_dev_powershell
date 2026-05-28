@@ -58,14 +58,16 @@ Comandos Git simplificados com prompts interativos.
 
 - `gs` - git status
 - `ga` - git add .
-- `gc` - git commit (prompt interativo para mensagem)
-- `gp` - git push
-- `gl` - git pull
+- `gcom` - git commit (prompt interativo para mensagem)
+- `gpush` - git push
+- `gpull` - git pull
 - `glog` - git log (últimos 20 commits em grafo)
 - `gb` - git branch (lista branches)
 - `gco` - git checkout (prompt com lista de branches)
 - `gdiff` - git diff
 - `gnew` - Cria nova branch e faz checkout
+
+> **Nota:** Os comandos `gc`, `gp` e `gl` foram renomeados para `gcom`, `gpush` e `gpull` respectivamente para evitar conflitos com aliases nativos do PowerShell (Get-Content, Get-ItemProperty, Get-Location).
 
 ### Docker (9 atalhos)
 Gerenciamento de containers e Docker Compose.
@@ -316,7 +318,7 @@ deps
 - docker-compose.yml com PostgreSQL e Redis
 
 ### Prompts Interativos
-- `gc` - Prompt para mensagem de commit
+- `gcom` - Prompt para mensagem de commit
 - `gco` - Lista branches numeradas para seleção
 - `dexec` - Lista containers numerados para seleção
 - `mkproj` - Pergunta nome e se quer Docker
