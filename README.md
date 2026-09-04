@@ -1,12 +1,16 @@
-# DevShortcuts v2.0
+# DevShortcuts v2.1
 
-**61 atalhos PowerShell** para acelerar tarefas cotidianas de desenvolvimento no Windows.
+**61 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
 
-Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e muito mais.
+Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e utilitários do sistema.
+
+> **Novidade na v2.1:** Suporte duplo a **Parâmetros CLI Diretos** (ex: `gcom "feat: login"`, `port 8080 -Kill`) e **Modo Interativo** (quando chamado sem parâmetros), ferramentas utilitárias nativas ultra-rápidas, suporte ao linter moderno **Ruff**, suporte ao gerenciador **uv** e correções de segurança no Windows.
+
+---
 
 ## 🚀 Instalação
 
-Execute o instalador:
+Execute o instalador no PowerShell (compatível com Windows PowerShell 5.1 e PowerShell 7+):
 
 ```powershell
 .\install.ps1
@@ -18,507 +22,213 @@ Depois reinicie o PowerShell ou execute:
 . $PROFILE
 ```
 
+---
+
 ## 📖 Sistema de Ajuda
 
 ### Ajuda Geral
 ```powershell
-devhelp              # Lista todos os grupos
-devhelp <grupo>      # Lista atalhos de um grupo específico
-devhelp <comando>    # Ajuda detalhada de um comando
+devhelp              # Lista todos os grupos e atalhos
+devhelp <grupo>      # Lista atalhos de um grupo específico (ex: devhelp web)
+devhelp <comando>    # Ajuda detalhada de um comando (ex: devhelp port)
 ```
 
 ### Grupos Disponíveis
-- `git` - Controle de versão
-- `docker` - Containers e orquestração
-- `env` - Variáveis de ambiente
-- `dev` - Desenvolvimento geral
-- `sys` - Sistema e utilitários
-- `web` - Desenvolvimento web (Django, Flask, FastAPI)
-- `data` - Data Science e análise
-- `auto` - Automação e scripts
-- `ml` - Machine Learning
-- `ops` - DevOps e deploy
-- `study` - Estudo e organização
-- `tools` - Ferramentas utilitárias
+- `git` - Controle de versão inteligente
+- `docker` - Containers, compose e geração de templates
+- `env` - Variáveis de ambiente e mascaramento seguro de secrets
+- `dev` - Desenvolvimento, dependências, servidores e inspeção de portas
+- `sys` - Sistema e utilitários (IP, DNS, CPU, RAM, PATH)
+- `web` - Desenvolvimento web (Django, Flask, FastAPI, testes HTTP)
+- `data` - Data Science e análise (Jupyter, CSV nativo/pandas)
+- `auto` - Automação, scripts CLI e linting moderno (Ruff, Flake8)
+- `ml` - Machine Learning sob medida e notebooks
+- `ops` - Auditoria pré-deploy, requirements e Git init
+- `study` - Estudo, organização e inspeção Python
+- `tools` - Utilitários nativos e rápidos (JSON, Hash, Encode, Calc)
 
-### Sub-ajuda Detalhada
-Comandos complexos possuem ajuda específica com exemplos:
-
-```powershell
-devhelp mkproj       # Estrutura de projeto completa
-devhelp fastapi-new  # Projeto FastAPI com exemplos
-devhelp py-encode    # Codificação/decodificação
-devhelp ml-env       # Ambiente de Machine Learning
-```
+---
 
 ## 🎯 Grupos de Atalhos
 
 ### Git (11 atalhos)
-Comandos Git simplificados com prompts interativos e semi-automação.
+Comandos Git simplificados com suporte a argumentos diretos e prompts inteligentes.
 
-- `gs` - git status (verifica se está em repo Git)
-- `ga` - git add . (confirma adição de arquivos)
-- `gcom` - git commit com prompt inteligente:
-  - Mostra arquivos no staging
-  - Sugere convenções de commit (feat, fix, docs, etc)
-  - Valida se há arquivos staged
-- `gpush` - git push com detecção automática:
-  - Detecta remote configurado
-  - Detecta branch atual
-  - Configura upstream se necessário
-  - Pergunta se quer adicionar remote se não existir
-- `gpull` - git pull com detecção automática:
-  - Detecta remote configurado
-  - Detecta branch atual
-  - Configura upstream se necessário
-- `glog` - git log (últimos 20 commits em grafo)
-- `gb` - git branch (lista branches)
-- `gco` - git checkout com prompt melhorado:
-  - Lista branches numeradas
-  - Marca branch atual com *
-  - Valida se já está na branch selecionada
-- `gdiff` - git diff
-- `gnew` - Cria nova branch com escolha de base:
-  - [1] Branch atual
-  - [2] main
-  - [3] Outra branch (especificar)
-- `ginit` - Inicializa repositório Git semi-automático:
-  - Pergunta nome do repositório (padrão: nome da pasta)
-  - Pergunta branch padrão (padrão: main)
-  - Opcional: adicionar remote origin
-  - Opcional: criar primeiro commit
-  - Opcional: fazer push inicial
+- `gs [args]` - `git status` (com ou sem flags adicionais).
+- `ga [arquivos]` - `git add` (padrão: `.` ou arquivos especificados).
+- `gcom [msg]` - Commit inteligente. Se a mensagem for passada (`gcom "feat: auth"`), commita diretamente. Se vazio, exibe arquivos no staging e convenções (feat, fix, docs, refactor, etc).
+- `gpush [remote] [branch]` - `git push` com detecção automática de upstream e branch.
+- `gpull [remote] [branch]` - `git pull` com detecção automática de upstream e branch.
+- `glog [qtd]` - `git log --oneline --graph` (padrão: últimos 20 commits).
+- `gb [pattern]` - Lista branches ou filtra por padrão.
+- `gco [branch]` - Checkout direto (`gco main`) ou menu interativo numerado (`gco`).
+- `gdiff [args]` - `git diff`.
+- `gnew [nome] [base]` - Cria nova branch diretamente ou com menu de escolha de base.
+- `ginit [nome] [branch]` - Inicializa repositório Git com opção automática de gerar `.gitignore` seguro para evitar commit de `.env` e credenciais.
 
-> **Nota:** Os comandos `gc`, `gp` e `gl` foram renomeados para `gcom`, `gpush` e `gpull` respectivamente para evitar conflitos com aliases nativos do PowerShell (Get-Content, Get-ItemProperty, Get-Location).
-
-#### Exemplo de uso do ginit:
-```powershell
-ginit
-# Nome do repositorio [padrao: minha-app]: minha-api
-# Branch padrao [main]: main
-# Adicionar remote origin? [s/N]: s
-# URL do repositorio remoto: https://github.com/user/minha-api.git
-# Criar primeiro commit? [s/N]: s
-# Mensagem do commit [Initial commit]: feat: inicializa projeto
-# Fazer push para origin? [s/N]: s
-```
+---
 
 ### Docker (10 atalhos)
 Gerenciamento de containers e Docker Compose com geração inteligente de arquivos.
 
-- `dps` - docker ps (containers ativos)
-- `dpsa` - docker ps -a (todos os containers)
-- `dimg` - docker images
-- `dup` - docker compose up -d (inicia em background)
-- `ddown` - docker compose down (para containers)
-- `drestart` - docker compose restart
-- `dlogs` - docker compose logs -f (logs em tempo real)
-- `dexec` - docker exec -it (prompt com lista de containers)
-- `dclean` - Remove containers e imagens paradas
-- `dinit` - Gera arquivos Docker personalizados com detecção inteligente:
-  - **Leitura automática do .env:**
-    - APP_NAME (nome do container)
-    - APP_PORT (porta da aplicação)
-    - DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (PostgreSQL)
-    - REDIS_URL (cache Redis)
-  - **Detecção de tipo de projeto:**
-    - Django (detecta manage.py)
-    - Python (detecta requirements.txt)
-    - Node.js (detecta package.json)
-    - Java (detecta pom.xml)
-    - Go (detecta go.mod)
-  - **Detecção de virtualenv:**
-    - Detecta venv ou .venv automaticamente
-    - Extrai versão do Python instalada
-    - Usa na imagem base (ex: python:3.11-slim)
-  - **Geração personalizada:**
-    - Dockerfile otimizado para o tipo de projeto
-    - docker-compose.yml com serviços detectados
-    - .dockerignore com exclusões apropriadas
-  - **Configuração de serviços:**
-    - PostgreSQL (se DB_* no .env)
-    - Redis (se REDIS_URL no .env)
-    - Volumes persistentes para banco
-    - Dependências entre serviços
-
-#### Exemplo de uso do dinit:
-```powershell
-# 1. Crie seu .env primeiro
-env-new
-# Edite com suas configurações
-
-# 2. Execute dinit
-dinit
-# Detecta: Django, Python 3.11 do venv
-# Lê do .env: APP_NAME=minha-api, APP_PORT=8000
-# Detecta: PostgreSQL e Redis configurados
-# Gera: Dockerfile + docker-compose.yml + .dockerignore
-
-# 3. Inicie os containers
-dup
-# Inicia: app + db + redis em containers
-```
-
-#### Arquivos gerados pelo dinit (exemplo Django):
-
-**Dockerfile:**
-```dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get install -y gcc
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-EXPOSE 8000
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
-```
-
-**docker-compose.yml:**
-```yaml
-version: '3.8'
-services:
-  app:
-    build: .
-    container_name: minha-api
-    ports: ["8000:8000"]
-    env_file: .env
-    depends_on: [db, redis]
-  db:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_DB: api_db
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: secret123
-  redis:
-    image: redis:7-alpine
-```
-
-### .env (4 atalhos)
-Gerenciamento de variáveis de ambiente.
-
-- `env-new` - Cria .env com template padrão (APP, DB, Auth, etc)
-- `env-edit` - Abre .env no editor padrão
-- `env-show` - Exibe .env mascarando secrets (PASSWORD, SECRET, KEY, TOKEN)
-- `env-copy` - Copia .env.example para .env
-
-### Dev (5 atalhos)
-Desenvolvimento geral e gerenciamento de projetos.
-
-- `serve` - Inicia servidor local com detecção automática:
-  - Django: `python manage.py runserver`
-  - FastAPI: `uvicorn main:app --reload`
-  - Flask: `flask run`
-  - Node.js: `npm run dev` ou `npm start`
-  - HTML: `python -m http.server 8000`
-
-- `deps` - Instala dependências com ativação automática de venv:
-  - Python: `pip install -r requirements.txt`
-  - Node.js: `npm install`
-  - pipenv: `pipenv install`
-  - poetry: `poetry install`
-  - **Detecta e ativa `venv` ou `.venv` automaticamente**
-
-- `mkproj` - Cria estrutura completa de projeto:
-  - Pastas: `src/`, `tests/`, `docs/`
-  - Arquivos: `README.md`, `.gitignore`, `.env.example`
-  - Opcional: `Dockerfile` e `docker-compose.yml`
-  - Pode criar na pasta atual ou em nova pasta
-
-- `pyvenv` - Cria e ativa virtualenv Python
-- `port` - Mostra processos em uma porta específica
-
-### Sistema (5 atalhos)
-Utilitários do sistema Windows.
-
-- `myip` - Mostra IP local e público
-- `flush-dns` - Limpa cache DNS do Windows
-- `sysinfo` - Informações do sistema (OS, CPU, RAM, discos)
-- `recycle` - Limpa lixeira
-- `path-edit` - Abre editor de PATH do Windows
-
-### Web Dev (5 atalhos)
-Desenvolvimento web com frameworks Python.
-
-- `dj-start` - Cria projeto Django completo:
-  - Executa `django-admin startproject`
-  - Cria pastas: `apps/`, `static/`, `templates/`, `media/`
-  - Estrutura organizada e pronta para uso
-
-- `dj-app` - Cria app Django com estrutura:
-  - Executa `python manage.py startapp`
-  - Cria pastas: `templates/`, `urls/`
-  - Deve ser executado dentro de um projeto Django
-
-- `flask-new` - Cria projeto Flask básico:
-  - `app.py` com rotas `/` e `/health`
-  - `requirements.txt` com Flask e python-dotenv
-  - Pastas: `templates/`, `static/`
-
-- `fastapi-new` - Cria projeto FastAPI moderno:
-  - `main.py` com CORS configurado
-  - Estrutura: `app/routers/`, `app/models/`, `app/schemas/`
-  - `requirements.txt` com FastAPI, Uvicorn, Pydantic
-  - Rotas: `/` e `/health`
-  - Documentação automática: `/docs` (Swagger) e `/redoc`
-
-- `api-test` - Testa APIs HTTP:
-  - Prompt para URL e método (GET/POST/PUT/DELETE)
-  - Exibe status code e resposta
-
-### Data Science (4 atalhos)
-Ferramentas para análise de dados.
-
-- `jup` - Inicia Jupyter Notebook:
-  - **Ativa venv/.venv automaticamente**
-  - Instala Jupyter se não estiver presente
-  - Executa `jupyter notebook`
-
-- `nb-new` - Cria notebook Jupyter com template:
-  - Imports: pandas, numpy, matplotlib, seaborn
-  - Configurações de display e estilo
-  - Células de exemplo para carregamento de dados
-
-- `csv-view` - Visualiza CSV no terminal:
-  - Exibe as primeiras 10 linhas
-  - Usa pandas para formatação
-
-- `data-check` - Análise rápida de dataset:
-  - Shape (linhas e colunas)
-  - Tipos de dados (dtypes)
-  - Valores nulos por coluna
-  - Estatísticas descritivas (describe)
-
-### Automação (3 atalhos)
-Criação e execução de scripts Python.
-
-- `script-new` - Cria script Python profissional:
-  - Shebang e encoding UTF-8
-  - Docstring com metadados
-  - argparse com `--input` e `--output`
-  - Tratamento de erros (KeyboardInterrupt, Exception)
-  - Entry point `if __name__ == "__main__"`
-
-- `py-run` - Executa script Python:
-  - Prompt para nome do arquivo
-  - Tratamento de erros melhorado
-
-- `py-lint` - Executa linting de código:
-  - **Ativa venv/.venv automaticamente**
-  - flake8: verifica estilo PEP 8 (max-line-length=120)
-  - black: verifica formatação (modo check)
-  - isort: verifica ordem de imports
-  - Instala automaticamente se não estiverem presentes
-  - Exclui venv/.venv das verificações
-
-### Machine Learning (2 atalhos)
-Ambiente e notebooks para ML.
-
-- `ml-env` - Cria ambiente de Machine Learning:
-  - **Usa venv/.venv existente ou cria novo**
-  - Instala: numpy, pandas, scikit-learn
-  - Instala: matplotlib, seaborn
-  - Instala: tensorflow, keras, torch, torchvision
-  - Instala: jupyter
-  - Aviso: instalação pode levar vários minutos (~2GB)
-
-- `ml-notebook` - Cria notebook de ML com template:
-  - Imports: numpy, pandas, sklearn, matplotlib, seaborn
-  - Células prontas para:
-    - Carregamento de dados
-    - Preprocessamento (train_test_split, StandardScaler)
-    - Treinamento (RandomForestClassifier)
-    - Avaliação (classification_report, confusion_matrix)
-
-### DevOps (4 atalhos)
-Ferramentas para deploy e versionamento.
-
-- `req-gen` - Gera requirements.txt:
-  - Executa `pip freeze > requirements.txt`
-
-- `req-freeze` - Congela dependências:
-  - Alias para `req-gen`
-  - Útil para garantir versões exatas
-
-- `deploy-check` - Verifica preparação para deploy:
-  - Verifica existência de `.env`
-  - Verifica existência de `requirements.txt`
-  - Verifica existência de `.gitignore`
-  - Verifica migrations pendentes (Django)
-  - Lista problemas encontrados
-
-- `gh-init` - Inicializa repositório Git:
-  - Executa `git init`
-  - Adiciona todos os arquivos
-  - Cria commit inicial
-  - Prompt para adicionar remote (opcional)
-
-### Estudo (4 atalhos)
-Organização e aprendizado.
-
-- `study-new` - Cria pasta de estudo organizada:
-  - Pastas: `notebooks/`, `data/`, `scripts/`
-  - `README.md` com template:
-    - Descrição do projeto
-    - Objetivos (checklist)
-    - Recursos (links para documentação)
-    - Seção de notas
-
-- `py-version` - Mostra informações do Python:
-  - Versão do Python
-  - Versão do pip
-  - Lista os 20 primeiros pacotes instalados
-
-- `py-upgrade` - Atualiza pip e pacotes:
-  - **Ativa venv/.venv automaticamente**
-  - Atualiza pip para última versão
-  - Atualiza setuptools e wheel
-
-- `doc-search` - Busca na documentação Python:
-  - Prompt para termo de busca
-  - Usa pydoc para exibir documentação
-
-### Utilitários (4 atalhos)
-Ferramentas rápidas do dia a dia.
-
-- `py-calc` - Calculadora rápida:
-  - Avalia expressões Python
-  - Exemplo: `2**10 + 5*3` → `1039`
-
-- `py-json` - Formata JSON:
-  - Aceita JSON direto ou caminho de arquivo
-  - Formata com indentação de 2 espaços
-  - Suporta caracteres Unicode (ensure_ascii=False)
-
-- `py-encode` - Codificação/decodificação:
-  - [1] Base64 encode: "Hello" → "SGVsbG8="
-  - [2] Base64 decode: "SGVsbG8=" → "Hello"
-  - [3] URL encode: "hello world" → "hello%20world"
-  - [4] URL decode: "hello%20world" → "hello world"
-
-- `py-hash` - Gera hashes criptográficos:
-  - Aceita texto direto ou caminho de arquivo
-  - Gera MD5 (128 bits)
-  - Gera SHA256 (256 bits)
-  - Aviso: MD5 não é seguro para senhas
-
-## 🔧 Funcionalidades Especiais
-
-### Detecção Automática de Ambiente Virtual
-Métodos que instalam dependências detectam e ativam automaticamente `venv` ou `.venv`:
-
-```powershell
-# Se existir venv ou .venv na pasta atual:
-deps
-# Saída:
-#   Instalando dependencias Python...
-#   Ativando venv...
-#   (instala pacotes no ambiente virtual)
-```
-
-**Métodos com detecção automática:**
-- `deps` - Instala dependências
-- `jup` - Inicia Jupyter
-- `py-lint` - Executa linting
-- `ml-env` - Cria ambiente de ML
-- `py-upgrade` - Atualiza pacotes
-
-### Templates Inteligentes
-- `.env.example` com variáveis comuns (APP, DB, Auth, Redis)
-- `.gitignore` abrangente (Python, Node, Docker, IDEs, etc)
-- Dockerfile otimizado para Python 3.11
-- docker-compose.yml com PostgreSQL e Redis
-
-### Prompts Interativos
-- `gcom` - Prompt para mensagem de commit
-- `gco` - Lista branches numeradas para seleção
-- `dexec` - Lista containers numerados para seleção
-- `mkproj` - Pergunta nome e se quer Docker
-- `env-new` - Confirma sobrescrita se .env já existe
-
-## 📝 Exemplos de Uso
-
-### Criar projeto FastAPI completo
-```powershell
-fastapi-new          # Cria estrutura do projeto
-cd meu-projeto
-deps                 # Instala dependências (ativa venv se existir)
-serve                # Inicia servidor (detecta FastAPI)
-# Acesse: http://localhost:8000/docs
-```
-
-### Workflow de Data Science
-```powershell
-study-new analise-vendas
-cd analise-vendas
-nb-new exploracao    # Cria notebook com imports
-jup                  # Inicia Jupyter (ativa venv)
-# No notebook:
-# df = pd.read_csv('data/vendas.csv')
-# data-check '../data/vendas.csv'  # Em outro terminal
-```
-
-### Deploy de projeto Django
-```powershell
-dj-start meu-site
-cd meu-site
-dj-app blog
-# ... desenvolvimento ...
-deploy-check         # Verifica se está pronto
-req-gen              # Gera requirements.txt
-gh-init              # Inicializa Git
-```
-
-### Limpeza e manutenção
-```powershell
-dclean               # Limpa Docker
-recycle              # Limpa lixeira
-flush-dns            # Limpa cache DNS
-sysinfo              # Verifica recursos do sistema
-```
-
-## 🔄 Atualização
-
-Para atualizar após modificar o script:
-
-```powershell
-.\install.ps1
-```
-
-O instalador detecta automaticamente se já está instalado e atualiza.
-
-## 🗑️ Desinstalação
-
-Execute o desinstalador:
-
-```powershell
-.\uninstall.ps1
-```
-
-Depois reinicie o PowerShell.
-
-## 📊 Estatísticas
-
-- **59 atalhos** organizados em 12 grupos
-- **18 comandos** com sub-ajuda detalhada
-- **5 métodos** com detecção automática de venv
-- **Detecção inteligente** de frameworks (Django, Flask, FastAPI, Node.js)
-- **Templates completos** para projetos Python, Docker e ML
-
-## 🎓 Ideal para
-
-- Estudantes de Python
-- Desenvolvedores web (Django, Flask, FastAPI)
-- Cientistas de dados
-- Engenheiros de Machine Learning
-- DevOps e SREs
-- Qualquer desenvolvedor que usa PowerShell no Windows
-
-## 📄 Licença
-
-Este projeto é de código aberto e está disponível para uso livre.
+- `dps [args]` - `docker ps` (containers ativos)
+- `dpsa [args]` - `docker ps -a` (todos os containers)
+- `dimg [args]` - `docker images`
+- `dup [args]` - `docker compose up -d`
+- `ddown [args]` - `docker compose down`
+- `drestart [svc]` - `docker compose restart`
+- `dlogs [svc]` - `docker compose logs -f`
+- `dexec [container] [cmd]` - Executa shell no container (direto ou via menu numerado)
+- `dclean` - Remove containers, imagens não utilizadas e volumes órfãos
+- `dinit` - Gera `Dockerfile`, `docker-compose.yml` e `.dockerignore` personalizados:
+  - Detecção automática de tipo de projeto (Django, Python, Node.js, etc.)
+  - Leitura inteligente do `.env` (Portas, Banco PostgreSQL, Redis)
+  - Proteção contra sobrescrita acidental de arquivos existentes
 
 ---
 
-**Dica:** Use `devhelp` frequentemente para descobrir novos atalhos e melhorar sua produtividade!
+### .env (4 atalhos)
+Gerenciamento seguro de variáveis de ambiente.
+
+- `env-new [destino]` - Cria `.env` completo com template padrão e chaves seguras geradas automaticamente.
+- `env-edit [arquivo]` - Abre o arquivo `.env` no VS Code ou Notepad.
+- `env-show [arquivo]` - Exibe o `.env` no terminal mascarando senhas e chaves sensíveis (`PASSWORD`, `SECRET`, `KEY`, `TOKEN`, `AUTH`).
+- `env-copy [src] [dst]` - Copia `.env.example` para `.env` com confirmação de sobrescrita.
+
+---
+
+### Dev (5 atalhos)
+Servidores locais, pacotes e gerenciamento de processos.
+
+- `serve [porta]` - Inicia servidor de desenvolvimento com detecção automática de framework (Django, FastAPI, Flask, Node.js, HTML) na porta desejada (padrão: `8000`).
+- `deps` - Instala dependências com suporte a **`uv`** (ultra-rápido), `pip`, `npm`, `pnpm`, `yarn` e `poetry`.
+- `mkproj [nome] [-WithDocker]` - Cria estrutura completa de projeto (`src/`, `tests/`, `docs/`, `README.md`, `.gitignore`, `.env.example`, `Dockerfile`, `docker-compose.yml`).
+- `pyvenv [nome]` - Cria e ativa virtualenv (`.venv` ou `venv`) na sessão atual via dot-sourcing.
+- `port [porta] [-Kill]` - Inspeciona conexões na porta TCP:
+  - Exibe **Nome do Processo** (`node.exe`, `python.exe`, `postgres.exe`, etc.), PID, Estado e Caminho do executável.
+  - Oferece opção interativa ou flag `-Kill` para encerrar o processo travado na porta.
+
+---
+
+### Sistema (5 atalhos)
+Utilitários nativos para o Windows.
+
+- `myip` - Exibe IPv4 local e IP público com verificação de conectividade.
+- `flush-dns` - Limpa o cache DNS do Windows (`ipconfig /flushdns`).
+- `sysinfo` - Relatório do sistema com uso de CPU, memória RAM (%) e espaço em disco.
+- `recycle` - Esvazia a lixeira do Windows de forma segura.
+- `path-edit` - Exibe todas as entradas do PATH organizadas e oferece atalho para abrir o editor de variáveis do Windows.
+
+---
+
+### Web Dev (5 atalhos)
+Desenvolvimento rápido para a web.
+
+- `dj-start [nome]` - Cria projeto Django estruturado com pastas `apps/`, `static/`, `templates/` e `media/`.
+- `dj-app [nome]` - Cria app Django com a estrutura de templates recomendada (`<app>/templates/<app>/`) e módulo `urls/`.
+- `flask-new [nome]` - Cria projeto Flask moderno com rotas `/` e `/health`.
+- `fastapi-new [nome]` - Cria projeto FastAPI escalável com CORS, schemas Pydantic e documentação Swagger em `/docs`.
+- `api-test [url] [metodo] [body]` - Testa endpoints HTTP e formata automaticamente a resposta JSON no terminal.
+
+---
+
+### Data Science (4 atalhos)
+Ferramentas de análise e exploração de dados.
+
+- `jup` - Inicia Jupyter Notebook/Lab ativando o virtualenv automaticamente.
+- `nb-new [nome]` - Cria notebook `.ipynb` pré-configurado com imports essenciais (`pandas`, `numpy`, `matplotlib`, `seaborn`).
+- `csv-view [arquivo] [linhas]` - Visualiza arquivo CSV no terminal de forma rápida e imune a erros de escape de barras no Windows.
+- `data-check [arquivo]` - Resumo estatístico do dataset (dimensões, tipos de colunas, valores nulos e describe).
+
+---
+
+### Automação (3 atalhos)
+Criação e qualidade de scripts Python.
+
+- `script-new [nome]` - Cria script Python profissional com `argparse` (`--input`, `--output`), docstring e tratamento de exceções.
+- `py-run [arquivo] [args]` - Executa script Python com tratamento amigável de erros.
+- `py-lint [caminho]` - Executa linting e formatação com prioridade para **`ruff`** (100x mais rápido), com suporte adicional a `black`, `flake8`, `isort` e `mypy`.
+
+---
+
+### Machine Learning (2 atalhos)
+Ambiente e templates para Machine Learning.
+
+- `ml-env [preset]` - Cria e instala ambiente virtual sob medida:
+  - `[1]` Core ML (NumPy, Pandas, Scikit-Learn, Matplotlib, Seaborn, Jupyter)
+  - `[2]` Core ML + PyTorch
+  - `[3]` Core ML + TensorFlow
+  - `[4]` Full (Todos os frameworks)
+- `ml-notebook [nome]` - Cria notebook com pipeline completo de ML (carga de dados, pré-processamento, treino com RandomForest e métricas de avaliação).
+
+---
+
+### DevOps (4 atalhos)
+Versionamento e auditoria pré-deploy.
+
+- `req-gen` - Gera `requirements.txt` a partir do virtualenv ativo.
+- `req-freeze` - Congela versões estritas de dependências.
+- `deploy-check` - Auditoria pré-deploy completa:
+  - Checa se `.env` existe e se **está protegido no `.gitignore`**
+  - Checa se há flags de `DEBUG` ativas
+  - Checa migrations pendentes do Django
+  - Checa arquivos não commitados no Git
+- `gh-init [url]` - Inicializa repositório Git com suporte integrado ao GitHub CLI (`gh`).
+
+---
+
+### Estudo (4 atalhos)
+Organização do aprendizado.
+
+- `study-new [nome]` - Cria estrutura de estudos com pastas `notebooks/`, `data/`, `scripts/` e checklist em `README.md`.
+- `py-version` - Exibe versão do Python, Pip, virtualenv ativo e pacotes instalados.
+- `py-upgrade` - Atualiza `pip`, `setuptools` e `wheel` no ambiente ativo.
+- `doc-search [termo]` - Pesquisa rápida na documentação oficial via `pydoc`.
+
+---
+
+### Utilitários (4 atalhos nativos)
+Ferramentas nativas do PowerShell/C# (.NET) instantâneas:
+
+- `py-calc [expressao]` - Avalia expressões matemáticas instantaneamente (ex: `py-calc "2^10 + 50"`).
+- `py-json [json_ou_arquivo]` - Formata e valida JSON diretamente de string ou arquivo com indentação perfeita.
+- `py-encode [texto] [tipo]` - Codifica e decodifica Base64 e URL de forma nativa e sem limites de caracteres.
+- `py-hash [texto_ou_arquivo]` - Gera hashes SHA256 e MD5 instantâneos para arquivos ou strings.
+
+---
+
+## 💡 Exemplos de Produtividade
+
+### 1. Inspecionar e liberar uma porta ocupada
+```powershell
+# Ver qual processo está rodando na porta 8000
+port 8000
+
+# Matar diretamente o processo que está travando a porta 3000
+port 3000 -Kill
+```
+
+### 2. Criar e testar uma API FastAPI em segundos
+```powershell
+fastapi-new minha-api
+cd minha-api
+deps
+serve 8000
+# Acesse http://localhost:8000/docs
+```
+
+### 3. Commit rápido com convenções
+```powershell
+# Commit direto
+gcom "feat: adiciona integracao com stripe"
+
+# Ou sem argumentos para ver os arquivos staged e escolher o tipo
+gcom
+```
+
+---
+
+## 🔄 Atualização e Desinstalação
+
+* **Para atualizar:** execute novamente `.\install.ps1`.
+* **Para desinstalar:** execute `.\uninstall.ps1`.

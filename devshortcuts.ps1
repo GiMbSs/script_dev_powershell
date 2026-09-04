@@ -6,804 +6,32 @@
     Colecao de atalhos para Git, Docker, .env, Dev, Sistema, Web, Data, ML e mais.
     Use 'devhelp' para ver todos os grupos.
 .NOTES
-    Versao: 2.0.0
+    Versao: 2.1.0
     Autor: DevShortcuts
 #>
 
-$Script:Version = '2.0.0'
+$Script:Version = '2.1.0'
 
 # ============================================================
 #  FUNCOES AUXILIARES
 # ============================================================
 
 function global:Enable-Venv {
-    if (Test-Path "venv\Scripts\Activate.ps1") {
-        Write-Host 'Ativando venv...' -ForegroundColor Green
-        & ".\venv\Scripts\Activate.ps1"
+    param([string]$Path)
+    if ($Path -and (Test-Path "$Path\Scripts\Activate.ps1")) {
+        Write-Host "Ativando venv ($Path)..." -ForegroundColor Green
+        . "$Path\Scripts\Activate.ps1"
         return $true
-    } elseif (Test-Path ".venv\Scripts\Activate.ps1") {
-        Write-Host 'Ativando .venv...' -ForegroundColor Green
-        & ".\.venv\Scripts\Activate.ps1"
-        return $true
+    }
+    foreach ($v in @(".venv", "venv", "env", ".env")) {
+        if (Test-Path "$v\Scripts\Activate.ps1") {
+            Write-Host "Ativando $v..." -ForegroundColor Green
+            . ".\$v\Scripts\Activate.ps1"
+            return $true
+        }
     }
     return $false
 }
-
-# ============================================================
-#  AJUDA
-# ============================================================
-
-function global:Show-DevHelp {
-    param([string]$Group)
-
-    if ($Group) {
-        switch ($Group.ToLower()) {
-            'git'         { Show-GitHelp }
-            'docker'      { Show-DockerHelp }
-            'env'         { Show-EnvHelp }
-            'dev'         { Show-DevHelpGroup }
-            'sys'         { Show-SysHelp }
-            'web'         { Show-WebHelp }
-            'data'        { Show-DataHelp }
-            'auto'        { Show-AutoHelp }
-            'ml'          { Show-MLHelp }
-            'ops'         { Show-OpsHelp }
-            'study'       { Show-StudyHelp }
-            'tools'       { Show-ToolsHelp }
-            'mkproj'      { Show-MkprojHelp }
-            'env-new'     { Show-EnvNewHelp }
-            'dj-start'    { Show-DjStartHelp }
-            'dj-app'      { Show-DjAppHelp }
-            'flask-new'   { Show-FlaskNewHelp }
-            'fastapi-new' { Show-FastapiNewHelp }
-            'ml-env'      { Show-MlEnvHelp }
-            'ml-notebook' { Show-MlNotebookHelp }
-            'py-lint'     { Show-PyLintHelp }
-            'api-test'    { Show-ApiTestHelp }
-            'nb-new'      { Show-NbNewHelp }
-            'script-new'  { Show-ScriptNewHelp }
-            'study-new'   { Show-StudyNewHelp }
-            'py-encode'   { Show-PyEncodeHelp }
-            'py-hash'     { Show-PyHashHelp }
-            'deploy-check'{ Show-DeployCheckHelp }
-            'serve'       { Show-ServeHelp }
-            'deps'        { Show-DepsHelp }
-            default       {
-                Write-Host ''
-                Write-Host ('  [' + $Group + '] nao encontrado') -ForegroundColor Red
-                Write-Host ''
-                Write-Host '  Grupos disponiveis:' -ForegroundColor Yellow
-                Write-Host '    git, docker, env, dev, sys, web, data, auto, ml, ops, study, tools' -ForegroundColor White
-                Write-Host ''
-                Write-Host '  Comandos com ajuda detalhada:' -ForegroundColor Yellow
-                Write-Host '    mkproj, env-new, dj-start, dj-app, flask-new, fastapi-new,' -ForegroundColor White
-                Write-Host '    ml-env, ml-notebook, py-lint, api-test, nb-new, script-new,' -ForegroundColor White
-                Write-Host '    study-new, py-encode, py-hash, deploy-check, serve, deps' -ForegroundColor White
-                Write-Host ''
-                Write-Host '  Uso: ' -NoNewline -ForegroundColor Cyan
-                Write-Host 'devhelp <grupo ou comando>' -ForegroundColor Green
-                Write-Host '  Ex: ' -NoNewline -ForegroundColor DarkGray
-                Write-Host 'devhelp web' -ForegroundColor White -NoNewline
-                Write-Host ' ou ' -NoNewline -ForegroundColor DarkGray
-                Write-Host 'devhelp mkproj' -ForegroundColor White
-                Write-Host ''
-            }
-        }
-        return
-    }
-
-    Write-Host ''
-    Write-Host ('  DevShortcuts v' + $Script:Version + ' - Atalhos para o dia a dia') -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Grupo        Atalhos   Descricao' -ForegroundColor White
-    Write-Host '  -----        -------   ---------' -ForegroundColor DarkGray
-    Write-Host '  ' -NoNewline; Write-Host 'git          11        ' -ForegroundColor Green -NoNewline; Write-Host 'Comandos Git [status, commit, push...]'
-    Write-Host '  ' -NoNewline; Write-Host 'docker       10        ' -ForegroundColor Green -NoNewline; Write-Host 'Gerenciar containers e compose'
-    Write-Host '  ' -NoNewline; Write-Host 'env          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Arquivos .env e variaveis'
-    Write-Host '  ' -NoNewline; Write-Host 'dev          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, deps e servidores'
-    Write-Host '  ' -NoNewline; Write-Host 'sys          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Utilidades do sistema'
-    Write-Host '  ' -NoNewline; Write-Host 'web          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Django, Flask, FastAPI'
-    Write-Host '  ' -NoNewline; Write-Host 'data         4         ' -ForegroundColor Green -NoNewline; Write-Host 'Jupyter, CSV, analise de dados'
-    Write-Host '  ' -NoNewline; Write-Host 'auto         3         ' -ForegroundColor Green -NoNewline; Write-Host 'Scripts, linting, automacao'
-    Write-Host '  ' -NoNewline; Write-Host 'ml           2         ' -ForegroundColor Green -NoNewline; Write-Host 'Machine Learning e notebooks'
-    Write-Host '  ' -NoNewline; Write-Host 'ops          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Deploy, requirements, git init'
-    Write-Host '  ' -NoNewline; Write-Host 'study        4         ' -ForegroundColor Green -NoNewline; Write-Host 'Estudo e organizacao'
-    Write-Host '  ' -NoNewline; Write-Host 'tools        4         ' -ForegroundColor Green -NoNewline; Write-Host 'Calculadora, JSON, hash, encode'
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'devhelp <grupo>' -ForegroundColor Yellow -NoNewline
-    Write-Host '    Ex: devhelp web'
-    Write-Host '       ' -NoNewline -ForegroundColor White
-    Write-Host 'devhelp <comando>' -ForegroundColor Yellow -NoNewline
-    Write-Host ' Ex: devhelp mkproj'
-    Write-Host ''
-}
-
-function global:Show-GitHelp {
-    Write-Host ''
-    Write-Host '  Git - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'gs       ' -ForegroundColor Green -NoNewline; Write-Host 'git status'
-    Write-Host '  ' -NoNewline; Write-Host 'ga       ' -ForegroundColor Green -NoNewline; Write-Host 'git add .'
-    Write-Host '  ' -NoNewline; Write-Host 'gcom     ' -ForegroundColor Green -NoNewline; Write-Host 'git commit [prompt interativo]'
-    Write-Host '  ' -NoNewline; Write-Host 'gpush    ' -ForegroundColor Green -NoNewline; Write-Host 'git push [detecta remote/branch]'
-    Write-Host '  ' -NoNewline; Write-Host 'gpull    ' -ForegroundColor Green -NoNewline; Write-Host 'git pull [detecta remote/branch]'
-    Write-Host '  ' -NoNewline; Write-Host 'glog     ' -ForegroundColor Green -NoNewline; Write-Host 'git log --oneline --graph [ultimos 20]'
-    Write-Host '  ' -NoNewline; Write-Host 'gb       ' -ForegroundColor Green -NoNewline; Write-Host 'git branch'
-    Write-Host '  ' -NoNewline; Write-Host 'gco      ' -ForegroundColor Green -NoNewline; Write-Host 'git checkout [prompt de branches]'
-    Write-Host '  ' -NoNewline; Write-Host 'gdiff    ' -ForegroundColor Green -NoNewline; Write-Host 'git diff'
-    Write-Host '  ' -NoNewline; Write-Host 'gnew     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria nova branch [escolha base]'
-    Write-Host '  ' -NoNewline; Write-Host 'ginit    ' -ForegroundColor Green -NoNewline; Write-Host 'Inicializa repositorio [semi-automatico]'
-    Write-Host ''
-}
-
-function global:Show-DockerHelp {
-    Write-Host ''
-    Write-Host '  Docker - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'dps        ' -ForegroundColor Green -NoNewline; Write-Host 'docker ps [containers ativos]'
-    Write-Host '  ' -NoNewline; Write-Host 'dpsa       ' -ForegroundColor Green -NoNewline; Write-Host 'docker ps -a [todos os containers]'
-    Write-Host '  ' -NoNewline; Write-Host 'dimg       ' -ForegroundColor Green -NoNewline; Write-Host 'docker images'
-    Write-Host '  ' -NoNewline; Write-Host 'dup        ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose up -d'
-    Write-Host '  ' -NoNewline; Write-Host 'ddown      ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose down'
-    Write-Host '  ' -NoNewline; Write-Host 'drestart   ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose restart'
-    Write-Host '  ' -NoNewline; Write-Host 'dlogs      ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose logs -f'
-    Write-Host '  ' -NoNewline; Write-Host 'dexec      ' -ForegroundColor Green -NoNewline; Write-Host 'docker exec -it [prompt de container]'
-    Write-Host '  ' -NoNewline; Write-Host 'dclean     ' -ForegroundColor Green -NoNewline; Write-Host 'Remove containers e imagens paradas'
-    Write-Host '  ' -NoNewline; Write-Host 'dinit      ' -ForegroundColor Green -NoNewline; Write-Host 'Gera Dockerfile e compose personalizados'
-    Write-Host ''
-}
-
-function global:Show-EnvHelp {
-    Write-Host ''
-    Write-Host '  .env - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'env-new    ' -ForegroundColor Green -NoNewline; Write-Host 'Cria .env padrao com template'
-    Write-Host '  ' -NoNewline; Write-Host 'env-edit   ' -ForegroundColor Green -NoNewline; Write-Host 'Abre .env no editor'
-    Write-Host '  ' -NoNewline; Write-Host 'env-show   ' -ForegroundColor Green -NoNewline; Write-Host 'Exibe .env [mascarando secrets]'
-    Write-Host '  ' -NoNewline; Write-Host 'env-copy   ' -ForegroundColor Green -NoNewline; Write-Host 'Copia .env.example para .env'
-    Write-Host ''
-}
-
-function global:Show-DevHelpGroup {
-    Write-Host ''
-    Write-Host '  Dev - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'serve      ' -ForegroundColor Green -NoNewline; Write-Host 'Inicia servidor local [detecta tipo]'
-    Write-Host '  ' -NoNewline; Write-Host 'deps       ' -ForegroundColor Green -NoNewline; Write-Host 'Instala dependencias [pip, npm, etc.]'
-    Write-Host '  ' -NoNewline; Write-Host 'mkproj     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria estrutura basica de projeto'
-    Write-Host '  ' -NoNewline; Write-Host 'pyvenv     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria e ativa virtualenv Python'
-    Write-Host '  ' -NoNewline; Write-Host 'port       ' -ForegroundColor Green -NoNewline; Write-Host 'Mostra processos em uma porta'
-    Write-Host ''
-}
-
-function global:Show-SysHelp {
-    Write-Host ''
-    Write-Host '  Sistema - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'myip       ' -ForegroundColor Green -NoNewline; Write-Host 'Mostra IP local e publico'
-    Write-Host '  ' -NoNewline; Write-Host 'flush-dns  ' -ForegroundColor Green -NoNewline; Write-Host 'Limpa cache DNS'
-    Write-Host '  ' -NoNewline; Write-Host 'sysinfo    ' -ForegroundColor Green -NoNewline; Write-Host 'Info do sistema [CPU, RAM, disco]'
-    Write-Host '  ' -NoNewline; Write-Host 'recycle    ' -ForegroundColor Green -NoNewline; Write-Host 'Limpa lixeira'
-    Write-Host '  ' -NoNewline; Write-Host 'path-edit  ' -ForegroundColor Green -NoNewline; Write-Host 'Abre editor de PATH do Windows'
-    Write-Host ''
-}
-
-function global:Show-WebHelp {
-    Write-Host ''
-    Write-Host '  Web Dev - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'dj-start   ' -ForegroundColor Green -NoNewline; Write-Host 'Cria projeto Django completo'
-    Write-Host '  ' -NoNewline; Write-Host 'dj-app     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria novo app Django com estrutura'
-    Write-Host '  ' -NoNewline; Write-Host 'flask-new  ' -ForegroundColor Green -NoNewline; Write-Host 'Cria projeto Flask basico'
-    Write-Host '  ' -NoNewline; Write-Host 'fastapi-new' -ForegroundColor Green -NoNewline; Write-Host 'Cria projeto FastAPI moderno'
-    Write-Host '  ' -NoNewline; Write-Host 'api-test   ' -ForegroundColor Green -NoNewline; Write-Host 'Testa API com requisicao HTTP'
-    Write-Host ''
-}
-
-function global:Show-DataHelp {
-    Write-Host ''
-    Write-Host '  Data Science - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'jup        ' -ForegroundColor Green -NoNewline; Write-Host 'Inicia Jupyter Notebook/Lab'
-    Write-Host '  ' -NoNewline; Write-Host 'nb-new     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria notebook com imports padrao'
-    Write-Host '  ' -NoNewline; Write-Host 'csv-view   ' -ForegroundColor Green -NoNewline; Write-Host 'Visualiza CSV no terminal'
-    Write-Host '  ' -NoNewline; Write-Host 'data-check ' -ForegroundColor Green -NoNewline; Write-Host 'Info basica de dataset [shape, nulls]'
-    Write-Host ''
-}
-
-function global:Show-AutoHelp {
-    Write-Host ''
-    Write-Host '  Automacao - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'script-new ' -ForegroundColor Green -NoNewline; Write-Host 'Cria script Python com estrutura'
-    Write-Host '  ' -NoNewline; Write-Host 'py-run     ' -ForegroundColor Green -NoNewline; Write-Host 'Executa script com tratamento de erros'
-    Write-Host '  ' -NoNewline; Write-Host 'py-lint    ' -ForegroundColor Green -NoNewline; Write-Host 'Roda linting [flake8/black/isort]'
-    Write-Host ''
-}
-
-function global:Show-MLHelp {
-    Write-Host ''
-    Write-Host '  Machine Learning - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'ml-env     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria ambiente com libs de ML'
-    Write-Host '  ' -NoNewline; Write-Host 'ml-notebook' -ForegroundColor Green -NoNewline; Write-Host 'Cria notebook com template de ML'
-    Write-Host ''
-}
-
-function global:Show-OpsHelp {
-    Write-Host ''
-    Write-Host '  DevOps - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'req-gen    ' -ForegroundColor Green -NoNewline; Write-Host 'Gera requirements.txt do ambiente'
-    Write-Host '  ' -NoNewline; Write-Host 'req-freeze ' -ForegroundColor Green -NoNewline; Write-Host 'Congela dependencias com versoes'
-    Write-Host '  ' -NoNewline; Write-Host 'deploy-check' -ForegroundColor Green -NoNewline; Write-Host 'Verifica se projeto esta pronto'
-    Write-Host '  ' -NoNewline; Write-Host 'gh-init    ' -ForegroundColor Green -NoNewline; Write-Host 'Inicializa repo Git com primeiro commit'
-    Write-Host ''
-}
-
-function global:Show-StudyHelp {
-    Write-Host ''
-    Write-Host '  Estudo - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'study-new  ' -ForegroundColor Green -NoNewline; Write-Host 'Cria pasta de estudo com notebook'
-    Write-Host '  ' -NoNewline; Write-Host 'py-version ' -ForegroundColor Green -NoNewline; Write-Host 'Mostra versao Python e pacotes'
-    Write-Host '  ' -NoNewline; Write-Host 'py-upgrade ' -ForegroundColor Green -NoNewline; Write-Host 'Atualiza pip e pacotes comuns'
-    Write-Host '  ' -NoNewline; Write-Host 'doc-search ' -ForegroundColor Green -NoNewline; Write-Host 'Busca na documentacao Python'
-    Write-Host ''
-}
-
-function global:Show-ToolsHelp {
-    Write-Host ''
-    Write-Host '  Utilitarios - Atalhos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ' -NoNewline; Write-Host 'py-calc    ' -ForegroundColor Green -NoNewline; Write-Host 'Calculadora rapida [eval Python]'
-    Write-Host '  ' -NoNewline; Write-Host 'py-json    ' -ForegroundColor Green -NoNewline; Write-Host 'Formata/beautifica JSON'
-    Write-Host '  ' -NoNewline; Write-Host 'py-encode  ' -ForegroundColor Green -NoNewline; Write-Host 'Codifica/decodifica base64, URL'
-    Write-Host '  ' -NoNewline; Write-Host 'py-hash    ' -ForegroundColor Green -NoNewline; Write-Host 'Gera hash MD5/SHA256 de arquivo'
-    Write-Host ''
-}
-
-function global:Show-DjStartHelp {
-    Write-Host ''
-    Write-Host '  dj-start - Criar projeto Django' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'dj-start' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria projeto Django completo com estrutura organizada.'
-    Write-Host '    Executa django-admin startproject e cria pastas adicionais.'
-    Write-Host ''
-    Write-Host '  Estrutura criada:' -ForegroundColor Yellow
-    Write-Host '    projeto/' -ForegroundColor White
-    Write-Host '    ├── manage.py' -ForegroundColor DarkGray
-    Write-Host '    ├── projeto/' -ForegroundColor DarkGray
-    Write-Host '    │   ├── settings.py' -ForegroundColor DarkGray
-    Write-Host '    │   ├── urls.py' -ForegroundColor DarkGray
-    Write-Host '    │   └── wsgi.py' -ForegroundColor DarkGray
-    Write-Host '    ├── apps/             ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Pasta para apps Django'
-    Write-Host '    │   └── __init__.py' -ForegroundColor DarkGray
-    Write-Host '    ├── static/           ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Arquivos estaticos [CSS, JS, imagens]'
-    Write-Host '    ├── templates/        ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Templates HTML globais'
-    Write-Host '    └── media/            ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Arquivos de upload'
-    Write-Host ''
-    Write-Host '  Requisitos:' -ForegroundColor Yellow
-    Write-Host '    pip install django' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Proximos passos:' -ForegroundColor Yellow
-    Write-Host '    dj-app              ' -ForegroundColor Green -NoNewline; Write-Host '# Criar app Django'
-    Write-Host '    python manage.py runserver' -ForegroundColor Green -NoNewline; Write-Host '# Iniciar servidor'
-    Write-Host ''
-}
-
-function global:Show-DjAppHelp {
-    Write-Host ''
-    Write-Host '  dj-app - Criar app Django' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'dj-app' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria app Django com estrutura organizada de templates e URLs.'
-    Write-Host '    Deve ser executado dentro de um projeto Django.'
-    Write-Host ''
-    Write-Host '  Estrutura criada:' -ForegroundColor Yellow
-    Write-Host '    app/' -ForegroundColor White
-    Write-Host '    ├── __init__.py' -ForegroundColor DarkGray
-    Write-Host '    ├── admin.py' -ForegroundColor DarkGray
-    Write-Host '    ├── apps.py' -ForegroundColor DarkGray
-    Write-Host '    ├── models.py' -ForegroundColor DarkGray
-    Write-Host '    ├── views.py' -ForegroundColor DarkGray
-    Write-Host '    ├── tests.py' -ForegroundColor DarkGray
-    Write-Host '    ├── migrations/' -ForegroundColor DarkGray
-    Write-Host '    ├── templates/' -ForegroundColor DarkGray
-    Write-Host '    │   └── app/' -ForegroundColor DarkGray
-    Write-Host '    └── urls/' -ForegroundColor DarkGray
-    Write-Host '        └── __init__.py' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Requisitos:' -ForegroundColor Yellow
-    Write-Host '    Estar dentro de um projeto Django [ter manage.py]' -ForegroundColor White
-    Write-Host ''
-}
-
-function global:Show-FlaskNewHelp {
-    Write-Host ''
-    Write-Host '  flask-new - Criar projeto Flask' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'flask-new' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria projeto Flask basico com estrutura pronta para uso.'
-    Write-Host ''
-    Write-Host '  Estrutura criada:' -ForegroundColor Yellow
-    Write-Host '    projeto/' -ForegroundColor White
-    Write-Host '    ├── app.py            ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Aplicacao Flask principal'
-    Write-Host '    ├── requirements.txt  ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Dependencias [Flask, python-dotenv]'
-    Write-Host '    ├── templates/        ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Templates HTML'
-    Write-Host '    └── static/           ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Arquivos estaticos'
-    Write-Host ''
-    Write-Host '  Rotas incluidas:' -ForegroundColor Yellow
-    Write-Host '    GET /       ' -ForegroundColor Green -NoNewline; Write-Host 'Retorna JSON de boas-vindas'
-    Write-Host '    GET /health ' -ForegroundColor Green -NoNewline; Write-Host 'Health check da API'
-    Write-Host ''
-    Write-Host '  Para executar:' -ForegroundColor Yellow
-    Write-Host '    cd projeto' -ForegroundColor White
-    Write-Host '    pip install -r requirements.txt' -ForegroundColor White
-    Write-Host '    python app.py' -ForegroundColor White
-    Write-Host ''
-}
-
-function global:Show-FastapiNewHelp {
-    Write-Host ''
-    Write-Host '  fastapi-new - Criar projeto FastAPI' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'fastapi-new' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria projeto FastAPI moderno com estrutura escalavel.'
-    Write-Host ''
-    Write-Host '  Estrutura criada:' -ForegroundColor Yellow
-    Write-Host '    projeto/' -ForegroundColor White
-    Write-Host '    ├── main.py           ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Aplicacao FastAPI com CORS'
-    Write-Host '    ├── requirements.txt  ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Dependencias [FastAPI, Uvicorn, Pydantic]'
-    Write-Host '    └── app/' -ForegroundColor DarkGray
-    Write-Host '        ├── __init__.py' -ForegroundColor DarkGray
-    Write-Host '        ├── routers/      ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Modulos de rotas'
-    Write-Host '        ├── models/       ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Modelos de dados'
-    Write-Host '        └── schemas/      ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Schemas Pydantic'
-    Write-Host ''
-    Write-Host '  Rotas incluidas:' -ForegroundColor Yellow
-    Write-Host '    GET /       ' -ForegroundColor Green -NoNewline; Write-Host 'Retorna JSON de boas-vindas'
-    Write-Host '    GET /health ' -ForegroundColor Green -NoNewline; Write-Host 'Health check da API'
-    Write-Host ''
-    Write-Host '  Para executar:' -ForegroundColor Yellow
-    Write-Host '    cd projeto' -ForegroundColor White
-    Write-Host '    pip install -r requirements.txt' -ForegroundColor White
-    Write-Host '    uvicorn main:app --reload' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Documentacao automatica:' -ForegroundColor Yellow
-    Write-Host '    http://localhost:8000/docs      ' -ForegroundColor Green -NoNewline; Write-Host 'Swagger UI'
-    Write-Host '    http://localhost:8000/redoc     ' -ForegroundColor Green -NoNewline; Write-Host 'ReDoc'
-    Write-Host ''
-}
-
-function global:Show-MlEnvHelp {
-    Write-Host ''
-    Write-Host '  ml-env - Criar ambiente de Machine Learning' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'ml-env' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria ambiente virtual Python com bibliotecas essenciais de ML.'
-    Write-Host ''
-    Write-Host '  Pacotes instalados:' -ForegroundColor Yellow
-    Write-Host '    # Ciencia de Dados' -ForegroundColor DarkGray
-    Write-Host '    numpy, pandas' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    # Machine Learning' -ForegroundColor DarkGray
-    Write-Host '    scikit-learn' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    # Visualizacao' -ForegroundColor DarkGray
-    Write-Host '    matplotlib, seaborn' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    # Deep Learning' -ForegroundColor DarkGray
-    Write-Host '    tensorflow, keras, torch, torchvision' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    # Notebooks' -ForegroundColor DarkGray
-    Write-Host '    jupyter' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Aviso:' -ForegroundColor Yellow
-    Write-Host '    Instalacao pode levar varios minutos e usar ~2GB de espaco.' -ForegroundColor White
-    Write-Host ''
-}
-
-function global:Show-MlNotebookHelp {
-    Write-Host ''
-    Write-Host '  ml-notebook - Criar notebook de Machine Learning' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'ml-notebook' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria notebook Jupyter com template completo de ML.'
-    Write-Host ''
-    Write-Host '  Template inclui:' -ForegroundColor Yellow
-    Write-Host '    # Imports' -ForegroundColor DarkGray
-    Write-Host '    numpy, pandas, matplotlib, seaborn' -ForegroundColor White
-    Write-Host '    sklearn [train_test_split, cross_val_score, StandardScaler]' -ForegroundColor White
-    Write-Host '    sklearn.metrics [accuracy_score, classification_report, confusion_matrix]' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    # Celulas prontas' -ForegroundColor DarkGray
-    Write-Host '    - Carregamento de dados' -ForegroundColor White
-    Write-Host '    - Preprocessamento [split treino/teste]' -ForegroundColor White
-    Write-Host '    - Treinamento de modelo [RandomForest]' -ForegroundColor White
-    Write-Host '    - Avaliacao [classification_report]' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Para usar:' -ForegroundColor Yellow
-    Write-Host '    ml-notebook meu-projeto' -ForegroundColor Green
-    Write-Host '    jupyter notebook meu-projeto.ipynb' -ForegroundColor Green
-    Write-Host ''
-}
-
-function global:Show-PyLintHelp {
-    Write-Host ''
-    Write-Host '  py-lint - Linting de codigo Python' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'py-lint' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Executa ferramentas de linting para verificar qualidade do codigo.'
-    Write-Host ''
-    Write-Host '  Ferramentas executadas:' -ForegroundColor Yellow
-    Write-Host '    flake8  ' -ForegroundColor Green -NoNewline; Write-Host 'Verifica estilo PEP 8 e erros'
-    Write-Host '            ' -NoNewline; Write-Host 'Config: max-line-length=120, exclui venv/.venv' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    black   ' -ForegroundColor Green -NoNewline; Write-Host 'Verifica formatacao [modo check]'
-    Write-Host '            ' -NoNewline; Write-Host 'Nao modifica arquivos, apenas reporta' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    isort   ' -ForegroundColor Green -NoNewline; Write-Host 'Verifica ordem de imports'
-    Write-Host '            ' -NoNewline; Write-Host 'Modo check-only, exclui venv/.venv' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Instalacao automatica:' -ForegroundColor Yellow
-    Write-Host '    Se nenhuma ferramenta estiver instalada, executa:' -ForegroundColor White
-    Write-Host '    pip install flake8 black isort' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Para corrigir automaticamente:' -ForegroundColor Yellow
-    Write-Host '    black .                    ' -ForegroundColor Green -NoNewline; Write-Host '# Formata codigo'
-    Write-Host '    isort .                    ' -ForegroundColor Green -NoNewline; Write-Host '# Ordena imports'
-    Write-Host ''
-}
-
-function global:Show-ApiTestHelp {
-    Write-Host ''
-    Write-Host '  api-test - Testar APIs HTTP' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'api-test' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Testa APIs fazendo requisicoes HTTP e exibindo resposta.'
-    Write-Host ''
-    Write-Host '  Parametros solicitados:' -ForegroundColor Yellow
-    Write-Host '    URL     ' -ForegroundColor Green -NoNewline; Write-Host 'Endereco completo da API'
-    Write-Host '    Metodo  ' -ForegroundColor Green -NoNewline; Write-Host 'GET, POST, PUT, DELETE [padrao: GET]'
-    Write-Host ''
-    Write-Host '  Exemplos:' -ForegroundColor Yellow
-    Write-Host '    URL: https://api.github.com' -ForegroundColor White
-    Write-Host '    Metodo: GET' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    URL: http://localhost:8000/users' -ForegroundColor White
-    Write-Host '    Metodo: POST' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Saida:' -ForegroundColor Yellow
-    Write-Host '    - Status code [200, 404, 500, etc]' -ForegroundColor White
-    Write-Host '    - Corpo da resposta [JSON formatado]' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Limitacoes:' -ForegroundColor Yellow
-    Write-Host '    - Nao suporta headers customizados' -ForegroundColor White
-    Write-Host '    - Nao suporta body em POST/PUT' -ForegroundColor White
-    Write-Host '    - Para testes avancados, use: curl, httpie ou Postman' -ForegroundColor White
-    Write-Host ''
-}
-
-function global:Show-NbNewHelp {
-    Write-Host ''
-    Write-Host '  nb-new - Criar notebook Jupyter' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'nb-new' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria notebook Jupyter com imports e configuracoes para analise de dados.'
-    Write-Host ''
-    Write-Host '  Template inclui:' -ForegroundColor Yellow
-    Write-Host '    # Imports' -ForegroundColor DarkGray
-    Write-Host '    import pandas as pd' -ForegroundColor White
-    Write-Host '    import numpy as np' -ForegroundColor White
-    Write-Host '    import matplotlib.pyplot as plt' -ForegroundColor White
-    Write-Host '    import seaborn as sns' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    # Configuracoes' -ForegroundColor DarkGray
-    Write-Host '    plt.style.use("seaborn-v0_8")' -ForegroundColor White
-    Write-Host '    pd.set_option("display.max_columns", None)' -ForegroundColor White
-    Write-Host '    pd.set_option("display.max_rows", 100)' -ForegroundColor White
-    Write-Host '    %matplotlib inline' -ForegroundColor White
-    Write-Host ''
-    Write-Host '    # Celula de exemplo' -ForegroundColor DarkGray
-    Write-Host '    # df = pd.read_csv("data.csv")' -ForegroundColor White
-    Write-Host '    # df.head()' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Para usar:' -ForegroundColor Yellow
-    Write-Host '    nb-new analise-vendas' -ForegroundColor Green
-    Write-Host '    jupyter notebook analise-vendas.ipynb' -ForegroundColor Green
-    Write-Host ''
-}
-
-function global:Show-ScriptNewHelp {
-    Write-Host ''
-    Write-Host '  script-new - Criar script Python' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'script-new' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria script Python com estrutura profissional e argparse.'
-    Write-Host ''
-    Write-Host '  Template inclui:' -ForegroundColor Yellow
-    Write-Host '    #!/usr/bin/env python3          ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Shebang'
-    Write-Host '    # -*- coding: utf-8 -*-         ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Encoding'
-    Write-Host '    """Docstring com metadados"""   ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Documentacao'
-    Write-Host ''
-    Write-Host '    import sys, argparse            ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Imports basicos'
-    Write-Host '    from pathlib import Path        ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Manipulacao de paths'
-    Write-Host ''
-    Write-Host '    def main():                     ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Funcao principal'
-    Write-Host '        parser = argparse...' -ForegroundColor DarkGray
-    Write-Host '        parser.add_argument("--input", "-i")' -ForegroundColor DarkGray
-    Write-Host '        parser.add_argument("--output", "-o")' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    if __name__ == "__main__":      ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Entry point'
-    Write-Host '        try: main()' -ForegroundColor DarkGray
-    Write-Host '        except KeyboardInterrupt: ...' -ForegroundColor DarkGray
-    Write-Host '        except Exception: ...' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Para executar:' -ForegroundColor Yellow
-    Write-Host '    python meu-script.py --help' -ForegroundColor Green
-    Write-Host '    python meu-script.py -i input.txt -o output.txt' -ForegroundColor Green
-    Write-Host ''
-}
-
-function global:Show-StudyNewHelp {
-    Write-Host ''
-    Write-Host '  study-new - Criar pasta de estudo' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'study-new' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Cria pasta organizada para projetos de estudo.'
-    Write-Host ''
-    Write-Host '  Estrutura criada:' -ForegroundColor Yellow
-    Write-Host '    estudo/' -ForegroundColor White
-    Write-Host '    ├── notebooks/        ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Notebooks Jupyter'
-    Write-Host '    ├── data/             ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Datasets e arquivos de dados'
-    Write-Host '    ├── scripts/          ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Scripts Python auxiliares'
-    Write-Host '    └── README.md         ' -ForegroundColor DarkGray -NoNewline; Write-Host 'Documentacao com template'
-    Write-Host ''
-    Write-Host '  README inclui:' -ForegroundColor Yellow
-    Write-Host '    - Descricao do projeto' -ForegroundColor White
-    Write-Host '    - Objetivos [checklist]' -ForegroundColor White
-    Write-Host '    - Recursos [links para documentacao]' -ForegroundColor White
-    Write-Host '    - Secao de notas' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Exemplo:' -ForegroundColor Yellow
-    Write-Host '    study-new pandas-avancado' -ForegroundColor Green
-    Write-Host '    cd pandas-avancado' -ForegroundColor Green
-    Write-Host '    jupyter notebook' -ForegroundColor Green
-    Write-Host ''
-}
-
-function global:Show-PyEncodeHelp {
-    Write-Host ''
-    Write-Host '  py-encode - Codificacao e decodificacao' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'py-encode' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Codifica e decodifica texto em varios formatos.'
-    Write-Host ''
-    Write-Host '  Opcoes disponiveis:' -ForegroundColor Yellow
-    Write-Host '    [1] Base64 encode' -ForegroundColor Green
-    Write-Host '        Converte texto para Base64' -ForegroundColor White
-    Write-Host '        Ex: "Hello" -> "SGVsbG8="' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    [2] Base64 decode' -ForegroundColor Green
-    Write-Host '        Converte Base64 para texto' -ForegroundColor White
-    Write-Host '        Ex: "SGVsbG8=" -> "Hello"' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    [3] URL encode' -ForegroundColor Green
-    Write-Host '        Codifica caracteres especiais para URL' -ForegroundColor White
-    Write-Host '        Ex: "hello world" -> "hello%20world"' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    [4] URL decode' -ForegroundColor Green
-    Write-Host '        Decodifica URL encoded text' -ForegroundColor White
-    Write-Host '        Ex: "hello%20world" -> "hello world"' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Casos de uso:' -ForegroundColor Yellow
-    Write-Host '    - Codificar credenciais para APIs' -ForegroundColor White
-    Write-Host '    - Decodificar tokens JWT' -ForegroundColor White
-    Write-Host '    - Preparar parametros para URLs' -ForegroundColor White
-    Write-Host ''
-}
-
-function global:Show-PyHashHelp {
-    Write-Host ''
-    Write-Host '  py-hash - Gerar hashes criptograficos' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'py-hash' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Gera hashes MD5 e SHA256 de texto ou arquivos.'
-    Write-Host ''
-    Write-Host '  Modos de operacao:' -ForegroundColor Yellow
-    Write-Host '    1. Texto direto' -ForegroundColor Green
-    Write-Host '       Digite o texto e gera hash' -ForegroundColor White
-    Write-Host '       Ex: "minha-senha" -> MD5 e SHA256' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    2. Arquivo' -ForegroundColor Green
-    Write-Host '       Digite o caminho do arquivo e gera hash' -ForegroundColor White
-    Write-Host '       Ex: "documento.pdf" -> MD5 e SHA256' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Algoritmos:' -ForegroundColor Yellow
-    Write-Host '    MD5    ' -ForegroundColor Green -NoNewline; Write-Host '128 bits [rapido, nao seguro para senhas]'
-    Write-Host '    SHA256 ' -ForegroundColor Green -NoNewline; Write-Host '256 bits (seguro, recomendado)'
-    Write-Host ''
-    Write-Host '  Casos de uso:' -ForegroundColor Yellow
-    Write-Host '    - Verificar integridade de arquivos' -ForegroundColor White
-    Write-Host '    - Comparar hashes de downloads' -ForegroundColor White
-    Write-Host '    - Gerar hashes para testes' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Aviso:' -ForegroundColor Yellow
-    Write-Host '    MD5 nao e seguro para senhas. Use bcrypt ou argon2.' -ForegroundColor White
-    Write-Host ''
-}
-
-function global:Show-DeployCheckHelp {
-    Write-Host ''
-    Write-Host '  deploy-check - Verificar preparacao para deploy' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'deploy-check' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Verifica se projeto esta pronto para deploy em producao.'
-    Write-Host ''
-    Write-Host '  Verificacoes realizadas:' -ForegroundColor Yellow
-    Write-Host '    [OK] Arquivo .env existe' -ForegroundColor Green
-    Write-Host '         Necessario para variaveis de ambiente' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    [OK] requirements.txt existe' -ForegroundColor Green
-    Write-Host '         Necessario para instalar dependencias' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    [OK] .gitignore existe' -ForegroundColor Green
-    Write-Host '         Evita commit de arquivos sensiveis' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '    [OK] Migrations aplicadas [Django]' -ForegroundColor Green
-    Write-Host '         Verifica se ha migrations pendentes' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Saida:' -ForegroundColor Yellow
-    Write-Host '    - Lista de problemas encontrados [se houver]' -ForegroundColor White
-    Write-Host '    - Mensagem de sucesso se tudo estiver OK' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Exemplo de saida com problemas:' -ForegroundColor Yellow
-    Write-Host '    Problemas encontrados:' -ForegroundColor Red
-    Write-Host '      - Arquivo .env nao encontrado' -ForegroundColor Yellow
-    Write-Host '      - Migrations pendentes' -ForegroundColor Yellow
-    Write-Host ''
-}
-
-function global:Show-ServeHelp {
-    Write-Host ''
-    Write-Host '  serve - Iniciar servidor de desenvolvimento' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'serve' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Detecta tipo de projeto e inicia servidor apropriado.'
-    Write-Host ''
-    Write-Host '  Deteccao automatica:' -ForegroundColor Yellow
-    Write-Host '    manage.py       ' -ForegroundColor Green -NoNewline; Write-Host '-> Django [python manage.py runserver]'
-    Write-Host '    package.json    ' -ForegroundColor Green -NoNewline; Write-Host '-> Node.js [npm run dev ou npm start]'
-    Write-Host '    main.py         ' -ForegroundColor Green -NoNewline; Write-Host '-> FastAPI [uvicorn main:app --reload]'
-    Write-Host '    app.py          ' -ForegroundColor Green -NoNewline; Write-Host '-> Flask [flask run]'
-    Write-Host '    index.html      ' -ForegroundColor Green -NoNewline; Write-Host '-> HTML estatico [python -m http.server 8000]'
-    Write-Host '    requirements.txt' -ForegroundColor Green -NoNewline; Write-Host '-> Python generico [python -m http.server 8000]'
-    Write-Host ''
-    Write-Host '  Portas padrao:' -ForegroundColor Yellow
-    Write-Host '    Django:  8000' -ForegroundColor White
-    Write-Host '    Flask:   5000' -ForegroundColor White
-    Write-Host '    FastAPI: 8000' -ForegroundColor White
-    Write-Host '    Node.js: definido em package.json' -ForegroundColor White
-    Write-Host '    HTML:    8000' -ForegroundColor White
-    Write-Host ''
-    Write-Host '  Para parar:' -ForegroundColor Yellow
-    Write-Host '    Pressione Ctrl+C no terminal' -ForegroundColor White
-    Write-Host ''
-}
-
-function global:Show-DepsHelp {
-    Write-Host ''
-    Write-Host '  deps - Instalar dependencias' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'deps' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Descricao:' -ForegroundColor Yellow
-    Write-Host '    Detecta gerenciador de pacotes e instala dependencias.'
-    Write-Host '    Ativa ambiente virtual automaticamente se existir.'
-    Write-Host ''
-    Write-Host '  Deteccao automatica:' -ForegroundColor Yellow
-    Write-Host '    requirements.txt' -ForegroundColor Green -NoNewline; Write-Host ' -> pip install -r requirements.txt'
-    Write-Host '    package.json    ' -ForegroundColor Green -NoNewline; Write-Host ' -> npm install'
-    Write-Host '    Pipfile         ' -ForegroundColor Green -NoNewline; Write-Host ' -> pipenv install'
-    Write-Host '    pyproject.toml  ' -ForegroundColor Green -NoNewline; Write-Host ' -> poetry install'
-    Write-Host ''
-    Write-Host '  Ambientes virtuais [Python]:' -ForegroundColor Yellow
-    Write-Host '    Se existir venv/ ou .venv/, ativa automaticamente:' -ForegroundColor White
-    Write-Host '      1. Verifica venv\Scripts\Activate.ps1' -ForegroundColor DarkGray
-    Write-Host '      2. Verifica .venv\Scripts\Activate.ps1' -ForegroundColor DarkGray
-    Write-Host '      3. Ativa o ambiente encontrado' -ForegroundColor DarkGray
-    Write-Host '      4. Instala dependencias no ambiente ativo' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Exemplo:' -ForegroundColor Yellow
-    Write-Host '    deps' -ForegroundColor Green
-    Write-Host '    # Detecta: requirements.txt' -ForegroundColor DarkGray
-    Write-Host '    # Detecta: venv/' -ForegroundColor DarkGray
-    Write-Host '    # Ativando venv...' -ForegroundColor DarkGray
-    Write-Host '    # Instalando dependencias Python...' -ForegroundColor DarkGray
-    Write-Host ''
-}
-
-# ============================================================
-#  GIT
-# ============================================================
 
 function global:Test-GitRepo {
     $gitDir = git rev-parse --git-dir 2>$null
@@ -812,333 +40,36 @@ function global:Test-GitRepo {
 
 function global:Get-CurrentBranch {
     if (Test-GitRepo) {
-        return git branch --show-current 2>$null
+        $b = git branch --show-current 2>$null
+        if (-not $b) {
+            $b = git rev-parse --short HEAD 2>$null
+        }
+        return $b
     }
     return $null
 }
 
 function global:Get-RemoteUrl {
+    param([string]$Remote = 'origin')
     if (Test-GitRepo) {
-        return git remote get-url origin 2>$null
+        return git remote get-url $Remote 2>$null
     }
     return $null
 }
 
-function global:gs {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        Write-Host 'Use ginit para criar um novo repositorio' -ForegroundColor Yellow
-        return
-    }
-    git status
-}
-
-function global:ga {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    git add .
-    Write-Host 'Arquivos adicionados ao staging' -ForegroundColor Green
-}
-
-function global:gcom {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    
-    $staged = git diff --cached --name-only 2>$null
-    if (-not $staged) {
-        Write-Host 'Nenhum arquivo no staging. Use ga primeiro' -ForegroundColor Yellow
-        return
-    }
-    
-    Write-Host ''
-    Write-Host '  Arquivos no staging:' -ForegroundColor Cyan
-    $staged | ForEach-Object { Write-Host ('    ' + $_) -ForegroundColor White }
-    Write-Host ''
-    
-    Write-Host '  Convencoes de commit:' -ForegroundColor Yellow
-    Write-Host '    feat: nova funcionalidade' -ForegroundColor DarkGray
-    Write-Host '    fix: correcao de bug' -ForegroundColor DarkGray
-    Write-Host '    docs: documentacao' -ForegroundColor DarkGray
-    Write-Host '    style: formatacao' -ForegroundColor DarkGray
-    Write-Host '    refactor: refatoracao' -ForegroundColor DarkGray
-    Write-Host ''
-    
-    $msg = Read-Host 'Mensagem do commit'
-    if ($msg) {
-        git commit -m $msg
-    } else {
-        Write-Host 'Commit cancelado' -ForegroundColor Yellow
-    }
-}
-
-function global:gpush {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    
-    $branch = Get-CurrentBranch
-    $remote = Get-RemoteUrl
-    
-    if (-not $remote) {
-        Write-Host 'Nenhum remote configurado' -ForegroundColor Yellow
-        $addRemote = Read-Host 'Deseja adicionar um remote? [s/N]'
-        if ($addRemote -eq 's') {
-            $url = Read-Host 'URL do repositorio remoto'
-            if ($url) {
-                git remote add origin $url
-                $remote = $url
-            } else {
-                Write-Host 'Operacao cancelada' -ForegroundColor Yellow
-                return
-            }
-        } else {
-            Write-Host 'Push cancelado' -ForegroundColor Yellow
-            return
-        }
-    }
-    
-    Write-Host ('Push para: ' + $remote) -ForegroundColor Cyan
-    Write-Host ('Branch: ' + $branch) -ForegroundColor Cyan
-    
-    $tracking = git rev-parse --abbrev-ref ('@{upstream}') 2>$null
-    if (-not $tracking) {
-        Write-Host 'Configurando upstream...' -ForegroundColor Yellow
-        git push -u origin $branch
-    } else {
-        git push
-    }
-}
-
-function global:gpull {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    
-    $branch = Get-CurrentBranch
-    $remote = Get-RemoteUrl
-    
-    if (-not $remote) {
-        Write-Host 'Nenhum remote configurado' -ForegroundColor Yellow
-        return
-    }
-    
-    Write-Host ('Pull de: ' + $remote) -ForegroundColor Cyan
-    Write-Host ('Branch: ' + $branch) -ForegroundColor Cyan
-    
-    $tracking = git rev-parse --abbrev-ref ('@{upstream}') 2>$null
-    if (-not $tracking) {
-        Write-Host 'Configurando upstream...' -ForegroundColor Yellow
-        git pull -u origin $branch
-    } else {
-        git pull
-    }
-}
-
-function global:glog {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    git log --oneline --graph --decorate -20
-}
-
-function global:gb {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    git branch
-}
-
-function global:gco {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    
-    $branches = git branch --format='%(refname:short)' 2>$null
-    if (-not $branches) {
-        Write-Host 'Nenhuma branch encontrada' -ForegroundColor Yellow
-        return
-    }
-    
-    $current = Get-CurrentBranch
-    Write-Host ''
-    Write-Host ('  Branch atual: ' + $current) -ForegroundColor Cyan
-    Write-Host '  Branches disponiveis:' -ForegroundColor Cyan
-    $i = 1
-    $branchList = @($branches)
-    foreach ($b in $branchList) {
-        if ($b -eq $current) {
-            Write-Host ('  [' + $i + '] ' + $b + ' *') -ForegroundColor Green
-        } else {
-            Write-Host ('  [' + $i + '] ' + $b)
-        }
-        $i++
-    }
-    Write-Host ''
-    
-    $choice = Read-Host '  Escolha o numero'
-    if ($choice -match '^\d+$' -and [int]$choice -ge 1 -and [int]$choice -le $branchList.Count) {
-        $selected = $branchList[[int]$choice - 1]
-        if ($selected -eq $current) {
-            Write-Host 'Ja esta nesta branch' -ForegroundColor Yellow
-        } else {
-            git checkout $selected
-        }
-    } else {
-        Write-Host '  Opcao invalida' -ForegroundColor Red
-    }
-}
-
-function global:gdiff {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    git diff
-}
-
-function global:gnew {
-    if (-not (Test-GitRepo)) {
-        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
-        return
-    }
-    
-    $name = Read-Host 'Nome da nova branch'
-    if (-not $name) {
-        Write-Host 'Cancelado' -ForegroundColor Yellow
-        return
-    }
-    
-    $branches = git branch --format='%(refname:short)' 2>$null
-    $current = Get-CurrentBranch
-    
-    Write-Host ''
-    Write-Host '  Criar a partir de:' -ForegroundColor Cyan
-    Write-Host ('  [1] Branch atual: ' + $current) -ForegroundColor White
-    Write-Host '  [2] main' -ForegroundColor White
-    Write-Host '  [3] Outra branch' -ForegroundColor White
-    Write-Host ''
-    
-    $choice = Read-Host '  Escolha'
-    switch ($choice) {
-        '1' {
-            git checkout -b $name
-        }
-        '2' {
-            git checkout main 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                Write-Host 'Branch main nao existe, usando branch atual' -ForegroundColor Yellow
-                git checkout -b $name
-            } else {
-                git checkout -b $name
-            }
-        }
-        '3' {
-            $baseBranch = Read-Host 'Nome da branch base'
-            if ($baseBranch) {
-                git checkout $baseBranch 2>$null
-                if ($LASTEXITCODE -eq 0) {
-                    git checkout -b $name
-                } else {
-                    Write-Host 'Branch base nao encontrada' -ForegroundColor Red
-                }
-            }
-        }
-        default {
-            git checkout -b $name
-        }
-    }
-}
-
-function global:ginit {
-    Write-Host ''
-    Write-Host '  Inicializar Repositorio Git' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
-    Write-Host ''
-    
-    if (Test-GitRepo) {
-        Write-Host '  Ja existe um repositorio Git aqui' -ForegroundColor Yellow
-        $reinit = Read-Host '  Deseja reinicializar? [s/N]'
-        if ($reinit -ne 's') {
-            Write-Host '  Cancelado' -ForegroundColor Yellow
-            return
-        }
-    }
-    
-    $repoName = Read-Host 'Nome do repositorio [padrao: nome da pasta]'
-    if (-not $repoName) {
-        $repoName = Split-Path -Leaf (Get-Location)
-    }
-    
-    $defaultBranch = Read-Host 'Branch padrao [main]'
-    if (-not $defaultBranch) {
-        $defaultBranch = 'main'
-    }
-    
-    Write-Host ''
-    Write-Host ('  Inicializando repositorio: ' + $repoName) -ForegroundColor Cyan
-    Write-Host ('  Branch padrao: ' + $defaultBranch) -ForegroundColor Cyan
-    Write-Host ''
-    
-    git init -b $defaultBranch
-    
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host '  Repositorio criado!' -ForegroundColor Green
-        
-        $addRemote = Read-Host '  Adicionar remote origin? [s/N]'
-        if ($addRemote -eq 's') {
-            $url = Read-Host '  URL do repositorio remoto'
-            if ($url) {
-                git remote add origin $url
-                Write-Host ('  Remote adicionado: ' + $url) -ForegroundColor Green
-            }
-        }
-        
-        $firstCommit = Read-Host '  Criar primeiro commit? [s/N]'
-        if ($firstCommit -eq 's') {
-            git add .
-            $msg = Read-Host '  Mensagem do commit [Initial commit]'
-            if (-not $msg) {
-                $msg = 'Initial commit'
-            }
-            git commit -m $msg
-            Write-Host '  Primeiro commit criado!' -ForegroundColor Green
-            
-            if ($addRemote -eq 's') {
-                $pushNow = Read-Host '  Fazer push para origin? [s/N]'
-                if ($pushNow -eq 's') {
-                    git push -u origin $defaultBranch
-                }
-            }
-        }
-        
-        Write-Host ''
-        Write-Host '  Repositorio pronto!' -ForegroundColor Green
-        Write-Host '  Use gs para ver o status' -ForegroundColor Yellow
-    } else {
-        Write-Host '  Erro ao criar repositorio' -ForegroundColor Red
-    }
-}
-
-# ============================================================
-#  DOCKER
-# ============================================================
-
 function global:Get-EnvVar {
-    param([string]$VarName)
-    if (Test-Path ".env") {
-        $envContent = Get-Content ".env" -ErrorAction SilentlyContinue
+    param([string]$VarName, [string]$FilePath = ".env")
+    if (Test-Path $FilePath) {
+        $envContent = Get-Content $FilePath -ErrorAction SilentlyContinue
         foreach ($line in $envContent) {
-            if ($line -match "^$VarName=(.+)$") {
-                return $matches[1].Trim('"').Trim("'")
+            $trimmed = $line.Trim()
+            if ($trimmed.StartsWith("#")) { continue }
+            if ($trimmed -match "^\s*$VarName\s*=\s*(.*)$") {
+                $val = $matches[1].Trim()
+                if ($val -match '^["''](.*)["'']$') {
+                    return $matches[1]
+                }
+                return $val
             }
         }
     }
@@ -1148,6 +79,7 @@ function global:Get-EnvVar {
 function global:Get-ProjectType {
     if (Test-Path "manage.py") { return "django" }
     if (Test-Path "requirements.txt") { return "python" }
+    if (Test-Path "pyproject.toml") { return "python" }
     if (Test-Path "package.json") { return "node" }
     if (Test-Path "pom.xml") { return "java" }
     if (Test-Path "go.mod") { return "go" }
@@ -1155,8 +87,9 @@ function global:Get-ProjectType {
 }
 
 function global:Get-VenvPath {
-    if (Test-Path "venv") { return "venv" }
-    if (Test-Path ".venv") { return ".venv" }
+    foreach ($v in @(".venv", "venv", "env", ".env")) {
+        if (Test-Path $v) { return $v }
+    }
     return $null
 }
 
@@ -1181,15 +114,1021 @@ function global:Get-PythonVersion {
     return "3.11"
 }
 
-function global:dps { docker ps }
-function global:dpsa { docker ps -a }
-function global:dimg { docker images }
-function global:dup { docker compose up -d }
-function global:ddown { docker compose down }
-function global:drestart { docker compose restart }
-function global:dlogs { docker compose logs -f }
+# ============================================================
+#  AJUDA
+# ============================================================
+
+function global:Show-DevHelp {
+    param([string]$Group)
+
+    if ($Group) {
+        switch ($Group.ToLower()) {
+            'git'         { Show-GitHelp }
+            'docker'      { Show-DockerHelp }
+            'env'         { Show-EnvHelp }
+            'dev'         { Show-DevHelpGroup }
+            'sys'         { Show-SysHelp }
+            'web'         { Show-WebHelp }
+            'data'        { Show-DataHelp }
+            'auto'        { Show-AutoHelp }
+            'ml'          { Show-MLHelp }
+            'ops'         { Show-OpsHelp }
+            'study'       { Show-StudyHelp }
+            'tools'       { Show-ToolsHelp }
+            'gcom'        { Show-GcomHelp }
+            'gco'         { Show-GcoHelp }
+            'gpush'       { Show-GpushHelp }
+            'gnew'        { Show-GnewHelp }
+            'ginit'       { Show-GinitHelp }
+            'dinit'       { Show-DinitHelp }
+            'dexec'       { Show-DexecHelp }
+            'port'        { Show-PortHelp }
+            'mkproj'      { Show-MkprojHelp }
+            'env-new'     { Show-EnvNewHelp }
+            'env-show'    { Show-EnvShowHelp }
+            'dj-start'    { Show-DjStartHelp }
+            'dj-app'      { Show-DjAppHelp }
+            'flask-new'   { Show-FlaskNewHelp }
+            'fastapi-new' { Show-FastapiNewHelp }
+            'ml-env'      { Show-MlEnvHelp }
+            'ml-notebook' { Show-MlNotebookHelp }
+            'py-lint'     { Show-PyLintHelp }
+            'api-test'    { Show-ApiTestHelp }
+            'nb-new'      { Show-NbNewHelp }
+            'csv-view'    { Show-CsvViewHelp }
+            'script-new'  { Show-ScriptNewHelp }
+            'study-new'   { Show-StudyNewHelp }
+            'py-encode'   { Show-PyEncodeHelp }
+            'py-hash'     { Show-PyHashHelp }
+            'py-json'     { Show-PyJsonHelp }
+            'py-calc'     { Show-PyCalcHelp }
+            'deploy-check'{ Show-DeployCheckHelp }
+            'serve'       { Show-ServeHelp }
+            'deps'        { Show-DepsHelp }
+            default       {
+                Write-Host ''
+                Write-Host ('  [' + $Group + '] nao encontrado') -ForegroundColor Red
+                Write-Host ''
+                Write-Host '  Grupos disponiveis:' -ForegroundColor Yellow
+                Write-Host '    git, docker, env, dev, sys, web, data, auto, ml, ops, study, tools' -ForegroundColor White
+                Write-Host ''
+                Write-Host '  Uso: ' -NoNewline -ForegroundColor Cyan
+                Write-Host 'devhelp <grupo ou comando>' -ForegroundColor Green
+                Write-Host '  Ex: ' -NoNewline -ForegroundColor DarkGray
+                Write-Host 'devhelp git' -ForegroundColor White -NoNewline
+                Write-Host ' ou ' -NoNewline -ForegroundColor DarkGray
+                Write-Host 'devhelp port' -ForegroundColor White
+                Write-Host ''
+            }
+        }
+        return
+    }
+
+    Write-Host ''
+    Write-Host ('  DevShortcuts v' + $Script:Version + ' - Atalhos para o dia a dia no Windows') -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 56)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Grupo        Atalhos   Descricao' -ForegroundColor White
+    Write-Host '  -----        -------   ---------' -ForegroundColor DarkGray
+    Write-Host '  ' -NoNewline; Write-Host 'git          11        ' -ForegroundColor Green -NoNewline; Write-Host 'Comandos Git inteligentes [status, commit, push...]'
+    Write-Host '  ' -NoNewline; Write-Host 'docker       10        ' -ForegroundColor Green -NoNewline; Write-Host 'Gerenciar containers, compose e templates'
+    Write-Host '  ' -NoNewline; Write-Host 'env          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Arquivos .env e mascaramento seguro de variaveis'
+    Write-Host '  ' -NoNewline; Write-Host 'dev          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, dependencias, portas e servidores'
+    Write-Host '  ' -NoNewline; Write-Host 'sys          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Utilidades do sistema [IP, DNS, CPU, PATH]'
+    Write-Host '  ' -NoNewline; Write-Host 'web          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Django, Flask, FastAPI e testes HTTP'
+    Write-Host '  ' -NoNewline; Write-Host 'data         4         ' -ForegroundColor Green -NoNewline; Write-Host 'Jupyter, CSV nativo/pandas, inspecao de dados'
+    Write-Host '  ' -NoNewline; Write-Host 'auto         3         ' -ForegroundColor Green -NoNewline; Write-Host 'Scripts CLI, linting moderno (Ruff/Flake8)'
+    Write-Host '  ' -NoNewline; Write-Host 'ml           2         ' -ForegroundColor Green -NoNewline; Write-Host 'Ambientes modulares de Machine Learning e notebooks'
+    Write-Host '  ' -NoNewline; Write-Host 'ops          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Deploy check seguro, requirements, git init'
+    Write-Host '  ' -NoNewline; Write-Host 'study        4         ' -ForegroundColor Green -NoNewline; Write-Host 'Estrutura de estudos e inspecao Python'
+    Write-Host '  ' -NoNewline; Write-Host 'tools        4         ' -ForegroundColor Green -NoNewline; Write-Host 'JSON, hash, encode e calculadora nativos/ultrarrápidos'
+    Write-Host ''
+    Write-Host '  Dica: Todos os comandos aceitam parametros CLI ou modo interativo!' -ForegroundColor Yellow
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'devhelp <grupo>' -ForegroundColor Yellow -NoNewline
+    Write-Host '    Ex: devhelp web'
+    Write-Host '       ' -NoNewline -ForegroundColor White
+    Write-Host 'devhelp <comando>' -ForegroundColor Yellow -NoNewline
+    Write-Host ' Ex: devhelp port'
+    Write-Host ''
+}
+
+function global:Show-GitHelp {
+    Write-Host ''
+    Write-Host '  Git - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'gs [args]             ' -ForegroundColor Green -NoNewline; Write-Host 'git status'
+    Write-Host '  ' -NoNewline; Write-Host 'ga [arquivos]         ' -ForegroundColor Green -NoNewline; Write-Host 'git add (padrao: .)'
+    Write-Host '  ' -NoNewline; Write-Host 'gcom [msg]            ' -ForegroundColor Green -NoNewline; Write-Host 'git commit [direto ou prompt convencional]'
+    Write-Host '  ' -NoNewline; Write-Host 'gpush [remote] [b]    ' -ForegroundColor Green -NoNewline; Write-Host 'git push [auto-detecta remote/branch/upstream]'
+    Write-Host '  ' -NoNewline; Write-Host 'gpull [remote] [b]    ' -ForegroundColor Green -NoNewline; Write-Host 'git pull [auto-detecta remote/branch/upstream]'
+    Write-Host '  ' -NoNewline; Write-Host 'glog [qtd]            ' -ForegroundColor Green -NoNewline; Write-Host 'git log --oneline --graph (padrao: 20)'
+    Write-Host '  ' -NoNewline; Write-Host 'gb [pattern]          ' -ForegroundColor Green -NoNewline; Write-Host 'git branch'
+    Write-Host '  ' -NoNewline; Write-Host 'gco [branch]          ' -ForegroundColor Green -NoNewline; Write-Host 'git checkout [direto ou menu numerado]'
+    Write-Host '  ' -NoNewline; Write-Host 'gdiff [args]          ' -ForegroundColor Green -NoNewline; Write-Host 'git diff'
+    Write-Host '  ' -NoNewline; Write-Host 'gnew [nome] [base]    ' -ForegroundColor Green -NoNewline; Write-Host 'Cria nova branch'
+    Write-Host '  ' -NoNewline; Write-Host 'ginit [nome] [branch] ' -ForegroundColor Green -NoNewline; Write-Host 'Inicializa repo com protecao de .gitignore'
+    Write-Host ''
+}
+
+function global:Show-DockerHelp {
+    Write-Host ''
+    Write-Host '  Docker - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'dps                   ' -ForegroundColor Green -NoNewline; Write-Host 'docker ps [containers ativos]'
+    Write-Host '  ' -NoNewline; Write-Host 'dpsa                  ' -ForegroundColor Green -NoNewline; Write-Host 'docker ps -a [todos os containers]'
+    Write-Host '  ' -NoNewline; Write-Host 'dimg                  ' -ForegroundColor Green -NoNewline; Write-Host 'docker images'
+    Write-Host '  ' -NoNewline; Write-Host 'dup [args]            ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose up -d'
+    Write-Host '  ' -NoNewline; Write-Host 'ddown [args]          ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose down'
+    Write-Host '  ' -NoNewline; Write-Host 'drestart [svc]        ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose restart'
+    Write-Host '  ' -NoNewline; Write-Host 'dlogs [svc]           ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose logs -f'
+    Write-Host '  ' -NoNewline; Write-Host 'dexec [cont] [cmd]    ' -ForegroundColor Green -NoNewline; Write-Host 'docker exec -it [direto ou menu]'
+    Write-Host '  ' -NoNewline; Write-Host 'dclean                ' -ForegroundColor Green -NoNewline; Write-Host 'Remove containers e imagens paradas'
+    Write-Host '  ' -NoNewline; Write-Host 'dinit                 ' -ForegroundColor Green -NoNewline; Write-Host 'Gera Dockerfile e compose personalizados'
+    Write-Host ''
+}
+
+function global:Show-EnvHelp {
+    Write-Host ''
+    Write-Host '  .env - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'env-new [destino]     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria .env padrao com template'
+    Write-Host '  ' -NoNewline; Write-Host 'env-edit [arquivo]    ' -ForegroundColor Green -NoNewline; Write-Host 'Abre .env no editor (Code/Notepad)'
+    Write-Host '  ' -NoNewline; Write-Host 'env-show [arquivo]    ' -ForegroundColor Green -NoNewline; Write-Host 'Exibe .env mascarando senhas/chaves'
+    Write-Host '  ' -NoNewline; Write-Host 'env-copy [src] [dst]  ' -ForegroundColor Green -NoNewline; Write-Host 'Copia .env.example para .env'
+    Write-Host ''
+}
+
+function global:Show-DevHelpGroup {
+    Write-Host ''
+    Write-Host '  Dev - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'serve [porta]         ' -ForegroundColor Green -NoNewline; Write-Host 'Inicia servidor local [Django, Node, FastAPI, Flask, HTML]'
+    Write-Host '  ' -NoNewline; Write-Host 'deps                  ' -ForegroundColor Green -NoNewline; Write-Host 'Instala dependencias [uv, pip, npm, pnpm, yarn, poetry]'
+    Write-Host '  ' -NoNewline; Write-Host 'mkproj [nome] [-Docker]' -ForegroundColor Green -NoNewline; Write-Host 'Cria estrutura completa de projeto'
+    Write-Host '  ' -NoNewline; Write-Host 'pyvenv [nome]         ' -ForegroundColor Green -NoNewline; Write-Host 'Cria e ativa virtualenv (.venv/venv)'
+    Write-Host '  ' -NoNewline; Write-Host 'port [porta] [-Kill]  ' -ForegroundColor Green -NoNewline; Write-Host 'Inspeciona porta (mostra processo e opcao de matar)'
+    Write-Host ''
+}
+
+function global:Show-SysHelp {
+    Write-Host ''
+    Write-Host '  Sistema - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'myip                  ' -ForegroundColor Green -NoNewline; Write-Host 'Mostra IP local e IP publico'
+    Write-Host '  ' -NoNewline; Write-Host 'flush-dns             ' -ForegroundColor Green -NoNewline; Write-Host 'Limpa cache DNS do Windows'
+    Write-Host '  ' -NoNewline; Write-Host 'sysinfo               ' -ForegroundColor Green -NoNewline; Write-Host 'Info de CPU, RAM, OS e armazenamento'
+    Write-Host '  ' -NoNewline; Write-Host 'recycle               ' -ForegroundColor Green -NoNewline; Write-Host 'Esvazia a lixeira do Windows'
+    Write-Host '  ' -NoNewline; Write-Host 'path-edit             ' -ForegroundColor Green -NoNewline; Write-Host 'Lista entradas do PATH e abre editor GUI'
+    Write-Host ''
+}
+
+function global:Show-WebHelp {
+    Write-Host ''
+    Write-Host '  Web Dev - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'dj-start [nome]       ' -ForegroundColor Green -NoNewline; Write-Host 'Cria projeto Django completo e organizado'
+    Write-Host '  ' -NoNewline; Write-Host 'dj-app [nome]         ' -ForegroundColor Green -NoNewline; Write-Host 'Cria app Django com pasta templates correta'
+    Write-Host '  ' -NoNewline; Write-Host 'flask-new [nome]      ' -ForegroundColor Green -NoNewline; Write-Host 'Cria projeto Flask com templates e static'
+    Write-Host '  ' -NoNewline; Write-Host 'fastapi-new [nome]    ' -ForegroundColor Green -NoNewline; Write-Host 'Cria projeto FastAPI moderno e modular'
+    Write-Host '  ' -NoNewline; Write-Host 'api-test [url] [met]  ' -ForegroundColor Green -NoNewline; Write-Host 'Testa endpoint HTTP com formatacao JSON'
+    Write-Host ''
+}
+
+function global:Show-DataHelp {
+    Write-Host ''
+    Write-Host '  Data Science - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'jup                   ' -ForegroundColor Green -NoNewline; Write-Host 'Inicia Jupyter Notebook/Lab no venv'
+    Write-Host '  ' -NoNewline; Write-Host 'nb-new [nome]         ' -ForegroundColor Green -NoNewline; Write-Host 'Cria notebook .ipynb com imports essenciais'
+    Write-Host '  ' -NoNewline; Write-Host 'csv-view [csv] [linhas]' -ForegroundColor Green -NoNewline; Write-Host 'Visualiza CSV no terminal (seguro e rapido)'
+    Write-Host '  ' -NoNewline; Write-Host 'data-check [csv]      ' -ForegroundColor Green -NoNewline; Write-Host 'Analise rapida de dataset [shape, nulls, tipos]'
+    Write-Host ''
+}
+
+function global:Show-AutoHelp {
+    Write-Host ''
+    Write-Host '  Automacao - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'script-new [nome]     ' -ForegroundColor Green -NoNewline; Write-Host 'Cria script Python CLI com argparse'
+    Write-Host '  ' -NoNewline; Write-Host 'py-run [arquivo]      ' -ForegroundColor Green -NoNewline; Write-Host 'Executa script com tratamento de excecoes'
+    Write-Host '  ' -NoNewline; Write-Host 'py-lint [caminho]     ' -ForegroundColor Green -NoNewline; Write-Host 'Roda linters modernos (Ruff / Black / Flake8 / Mypy)'
+    Write-Host ''
+}
+
+function global:Show-MLHelp {
+    Write-Host ''
+    Write-Host '  Machine Learning - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'ml-env [preset]       ' -ForegroundColor Green -NoNewline; Write-Host 'Cria ambiente ML sob medida (Data/PyTorch/Full)'
+    Write-Host '  ' -NoNewline; Write-Host 'ml-notebook [nome]    ' -ForegroundColor Green -NoNewline; Write-Host 'Cria notebook com template completo de ML'
+    Write-Host ''
+}
+
+function global:Show-OpsHelp {
+    Write-Host ''
+    Write-Host '  DevOps - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'req-gen               ' -ForegroundColor Green -NoNewline; Write-Host 'Gera requirements.txt do ambiente atual'
+    Write-Host '  ' -NoNewline; Write-Host 'req-freeze            ' -ForegroundColor Green -NoNewline; Write-Host 'Congela versoes exatas no requirements.txt'
+    Write-Host '  ' -NoNewline; Write-Host 'deploy-check          ' -ForegroundColor Green -NoNewline; Write-Host 'Auditoria de deploy (.env, gitignore, uncommitted, debug)'
+    Write-Host '  ' -NoNewline; Write-Host 'gh-init [url]         ' -ForegroundColor Green -NoNewline; Write-Host 'Inicializa repo e conecta com GitHub CLI/Origin'
+    Write-Host ''
+}
+
+function global:Show-StudyHelp {
+    Write-Host ''
+    Write-Host '  Estudo - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'study-new [nome]      ' -ForegroundColor Green -NoNewline; Write-Host 'Cria pasta de estudos organizada'
+    Write-Host '  ' -NoNewline; Write-Host 'py-version            ' -ForegroundColor Green -NoNewline; Write-Host 'Exibe versoes do Python, Pip e venv ativo'
+    Write-Host '  ' -NoNewline; Write-Host 'py-upgrade            ' -ForegroundColor Green -NoNewline; Write-Host 'Atualiza pip, setuptools e wheel'
+    Write-Host '  ' -NoNewline; Write-Host 'doc-search [termo]    ' -ForegroundColor Green -NoNewline; Write-Host 'Pesquisa na documentacao Python (pydoc)'
+    Write-Host ''
+}
+
+function global:Show-ToolsHelp {
+    Write-Host ''
+    Write-Host '  Utilitarios - Atalhos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  ' -NoNewline; Write-Host 'py-calc [expressao]   ' -ForegroundColor Green -NoNewline; Write-Host 'Calculadora nativa de expressoes'
+    Write-Host '  ' -NoNewline; Write-Host 'py-json [json/arq]    ' -ForegroundColor Green -NoNewline; Write-Host 'Formatador JSON nativo e instantaneo'
+    Write-Host '  ' -NoNewline; Write-Host 'py-encode [txt] [opc] ' -ForegroundColor Green -NoNewline; Write-Host 'Codifica/decodifica Base64 e URL nativo'
+    Write-Host '  ' -NoNewline; Write-Host 'py-hash [txt/arq]     ' -ForegroundColor Green -NoNewline; Write-Host 'Gera hash SHA256 e MD5 instantaneo'
+    Write-Host ''
+}
+
+function global:Show-PortHelp {
+    Write-Host ''
+    Write-Host '  port - Inspecionar e Gerenciar Portas' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'port [numero_porta] [-Kill]' -ForegroundColor Green
+    Write-Host ''
+    Write-Host '  Exemplos:' -ForegroundColor Yellow
+    Write-Host '    port 8000           ' -ForegroundColor Green -NoNewline; Write-Host '# Mostra PID e processo na porta 8000'
+    Write-Host '    port 3000 -Kill     ' -ForegroundColor Green -NoNewline; Write-Host '# Mata imediatamente o processo na porta 3000'
+    Write-Host '    port                ' -ForegroundColor Green -NoNewline; Write-Host '# Modo interativo'
+    Write-Host ''
+}
+
+function global:Show-GcomHelp {
+    Write-Host ''
+    Write-Host '  gcom - Git Commit Inteligente' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'gcom [mensagem]' -ForegroundColor Green
+    Write-Host ''
+    Write-Host '  Exemplos:' -ForegroundColor Yellow
+    Write-Host '    gcom "feat: adiciona login"  ' -ForegroundColor Green -NoNewline; Write-Host '# Commit direto'
+    Write-Host '    gcom                         ' -ForegroundColor Green -NoNewline; Write-Host '# Mostra arquivos staged e abre prompt'
+    Write-Host ''
+}
+
+function global:Show-GcoHelp {
+    Write-Host ''
+    Write-Host '  gco - Git Checkout Inteligente' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'gco [nome_da_branch]' -ForegroundColor Green
+    Write-Host ''
+    Write-Host '  Exemplos:' -ForegroundColor Yellow
+    Write-Host '    gco main            ' -ForegroundColor Green -NoNewline; Write-Host '# Checkout direto para main'
+    Write-Host '    gco                 ' -ForegroundColor Green -NoNewline; Write-Host '# Abre menu numerado de branches'
+    Write-Host ''
+}
+
+function global:Show-GpushHelp {
+    Write-Host ''
+    Write-Host '  gpush - Git Push com Upstream Automatico' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'gpush [remote] [branch]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-GnewHelp {
+    Write-Host ''
+    Write-Host '  gnew - Criar Nova Branch' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'gnew [nome_da_branch] [base]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-GinitHelp {
+    Write-Host ''
+    Write-Host '  ginit - Inicializar Repositorio Git Seguro' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'ginit [nome_repo] [branch_padrao]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-DinitHelp {
+    Write-Host ''
+    Write-Host '  dinit - Gerar Dockerfile e Compose Sob Medida' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'dinit' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-DexecHelp {
+    Write-Host ''
+    Write-Host '  dexec - Executar Shell em Container' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'dexec [container] [comando]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-EnvNewHelp {
+    Write-Host ''
+    Write-Host '  env-new - Criar Arquivo .env' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'env-new [caminho_arquivo]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-EnvShowHelp {
+    Write-Host ''
+    Write-Host '  env-show - Exibir .env com Mascaramento Seguro' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'env-show [caminho_arquivo]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-MkprojHelp {
+    Write-Host ''
+    Write-Host '  mkproj - Criar Estrutura Completa de Projeto' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'mkproj [nome_do_projeto] [-WithDocker]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-DjStartHelp {
+    Write-Host ''
+    Write-Host '  dj-start - Criar Projeto Django' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'dj-start [nome_do_projeto]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-DjAppHelp {
+    Write-Host ''
+    Write-Host '  dj-app - Criar App Django' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'dj-app [nome_do_app]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-FlaskNewHelp {
+    Write-Host ''
+    Write-Host '  flask-new - Criar Projeto Flask' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'flask-new [nome_do_projeto]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-FastapiNewHelp {
+    Write-Host ''
+    Write-Host '  fastapi-new - Criar Projeto FastAPI Moderno' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'fastapi-new [nome_do_projeto]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-MlEnvHelp {
+    Write-Host ''
+    Write-Host '  ml-env - Criar Ambiente de Machine Learning' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'ml-env [preset]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-MlNotebookHelp {
+    Write-Host ''
+    Write-Host '  ml-notebook - Criar Notebook de Machine Learning' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'ml-notebook [nome_do_notebook]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-PyLintHelp {
+    Write-Host ''
+    Write-Host '  py-lint - Linting Moderno e Rapido' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'py-lint [caminho]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-ApiTestHelp {
+    Write-Host ''
+    Write-Host '  api-test - Testar Endpoint HTTP' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'api-test [url] [metodo] [corpo]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-NbNewHelp {
+    Write-Host ''
+    Write-Host '  nb-new - Criar Notebook Jupyter' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'nb-new [nome_notebook]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-CsvViewHelp {
+    Write-Host ''
+    Write-Host '  csv-view - Visualizar Arquivo CSV' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'csv-view [caminho_csv] [num_linhas]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-ScriptNewHelp {
+    Write-Host ''
+    Write-Host '  script-new - Criar Script Python CLI' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'script-new [nome_script]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-StudyNewHelp {
+    Write-Host ''
+    Write-Host '  study-new - Criar Estrutura de Estudos' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'study-new [nome_pasta]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-PyEncodeHelp {
+    Write-Host ''
+    Write-Host '  py-encode - Codificacao/Decodificacao Base64 e URL' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'py-encode [texto] [1=b64enc|2=b64dec|3=urlenc|4=urldec]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-PyHashHelp {
+    Write-Host ''
+    Write-Host '  py-hash - Gerar Hash de Arquivo ou Texto' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'py-hash [caminho_ou_texto] [SHA256|MD5|SHA1]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-PyJsonHelp {
+    Write-Host ''
+    Write-Host '  py-json - Formatar e Validar JSON' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'py-json [arquivo_ou_string_json]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-PyCalcHelp {
+    Write-Host ''
+    Write-Host '  py-calc - Avaliacao Rapida de Expressoes' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'py-calc [expressao_matematica]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-DeployCheckHelp {
+    Write-Host ''
+    Write-Host '  deploy-check - Auditoria Pre-Deploy' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'deploy-check' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-ServeHelp {
+    Write-Host ''
+    Write-Host '  serve - Iniciar Servidor de Desenvolvimento' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'serve [porta]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function global:Show-DepsHelp {
+    Write-Host ''
+    Write-Host '  deps - Instalador Inteligente de Dependencias' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'deps' -ForegroundColor Green
+    Write-Host ''
+}
+
+# ============================================================
+#  GIT
+# ============================================================
+
+function global:gs {
+    param([string[]]$GitArgs)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        Write-Host 'Use ginit para criar um novo repositorio' -ForegroundColor Yellow
+        return
+    }
+    if ($GitArgs) {
+        git status @GitArgs
+    } else {
+        git status
+    }
+}
+
+function global:ga {
+    param([string[]]$Files = @('.'))
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    git add @Files
+    Write-Host "Arquivos adicionados ao staging: $($Files -join ' ')" -ForegroundColor Green
+}
+
+function global:gcom {
+    param([string]$Message)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    $staged = git diff --cached --name-only 2>$null
+    if (-not $staged) {
+        Write-Host 'Nenhum arquivo no staging. Use ga primeiro' -ForegroundColor Yellow
+        return
+    }
+
+    if ($Message) {
+        git commit -m $Message
+        return
+    }
+    
+    Write-Host ''
+    Write-Host '  Arquivos no staging:' -ForegroundColor Cyan
+    $staged | ForEach-Object { Write-Host ('    ' + $_) -ForegroundColor White }
+    Write-Host ''
+    
+    Write-Host '  Convencoes de commit:' -ForegroundColor Yellow
+    Write-Host '    feat: nova funcionalidade' -ForegroundColor DarkGray
+    Write-Host '    fix: correcao de bug' -ForegroundColor DarkGray
+    Write-Host '    docs: documentacao' -ForegroundColor DarkGray
+    Write-Host '    style: formatacao' -ForegroundColor DarkGray
+    Write-Host '    refactor: refatoracao' -ForegroundColor DarkGray
+    Write-Host '    test: testes' -ForegroundColor DarkGray
+    Write-Host '    chore: manutencao' -ForegroundColor DarkGray
+    Write-Host ''
+    
+    $msg = Read-Host 'Mensagem do commit'
+    if ($msg) {
+        git commit -m $msg
+    } else {
+        Write-Host 'Commit cancelado' -ForegroundColor Yellow
+    }
+}
+
+function global:gpush {
+    param([string]$Remote, [string]$Branch)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    if (-not $Branch) {
+        $Branch = Get-CurrentBranch
+    }
+    if (-not $Remote) {
+        $Remote = Get-RemoteUrl
+        if (-not $Remote) {
+            $RemoteName = 'origin'
+        } else {
+            $RemoteName = 'origin'
+        }
+    } else {
+        $RemoteName = $Remote
+    }
+    
+    $configuredRemote = Get-RemoteUrl $RemoteName
+    if (-not $configuredRemote) {
+        Write-Host "Nenhum remote '$RemoteName' configurado" -ForegroundColor Yellow
+        $addRemote = Read-Host 'Deseja adicionar um remote? [s/N]'
+        if ($addRemote -eq 's' -or $addRemote -eq 'S') {
+            $url = Read-Host 'URL do repositorio remoto'
+            if ($url) {
+                git remote add $RemoteName $url
+                $configuredRemote = $url
+            } else {
+                Write-Host 'Operacao cancelada' -ForegroundColor Yellow
+                return
+            }
+        } else {
+            Write-Host 'Push cancelado' -ForegroundColor Yellow
+            return
+        }
+    }
+    
+    Write-Host "Push para: $configuredRemote" -ForegroundColor Cyan
+    Write-Host "Branch: $Branch" -ForegroundColor Cyan
+    
+    $tracking = git rev-parse --abbrev-ref ('@{upstream}') 2>$null
+    if (-not $tracking) {
+        Write-Host 'Configurando upstream...' -ForegroundColor Yellow
+        git push -u $RemoteName $Branch
+    } else {
+        git push
+    }
+}
+
+function global:gpull {
+    param([string]$Remote, [string]$Branch)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    if (-not $Branch) {
+        $Branch = Get-CurrentBranch
+    }
+    if (-not $Remote) {
+        $RemoteName = 'origin'
+    } else {
+        $RemoteName = $Remote
+    }
+    
+    $configuredRemote = Get-RemoteUrl $RemoteName
+    if (-not $configuredRemote) {
+        Write-Host "Nenhum remote '$RemoteName' configurado" -ForegroundColor Yellow
+        return
+    }
+    
+    Write-Host "Pull de: $configuredRemote" -ForegroundColor Cyan
+    Write-Host "Branch: $Branch" -ForegroundColor Cyan
+    
+    $tracking = git rev-parse --abbrev-ref ('@{upstream}') 2>$null
+    if (-not $tracking) {
+        Write-Host 'Configurando upstream...' -ForegroundColor Yellow
+        git pull -u $RemoteName $Branch
+    } else {
+        git pull
+    }
+}
+
+function global:glog {
+    param([int]$Count = 20, [string[]]$LogArgs)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    if ($LogArgs) {
+        git log --oneline --graph --decorate -$Count @LogArgs
+    } else {
+        git log --oneline --graph --decorate -$Count
+    }
+}
+
+function global:gb {
+    param([string]$Pattern)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    if ($Pattern) {
+        git branch --list "*$Pattern*"
+    } else {
+        git branch -a
+    }
+}
+
+function global:gco {
+    param([string]$Branch)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    if ($Branch) {
+        git checkout $Branch
+        return
+    }
+    
+    $branches = git branch --format='%(refname:short)' 2>$null
+    if (-not $branches) {
+        Write-Host 'Nenhuma branch encontrada' -ForegroundColor Yellow
+        return
+    }
+    
+    $current = Get-CurrentBranch
+    Write-Host ''
+    Write-Host ('  Branch atual: ' + $current) -ForegroundColor Cyan
+    Write-Host '  Branches disponiveis:' -ForegroundColor Cyan
+    $i = 1
+    $branchList = @($branches)
+    foreach ($b in $branchList) {
+        $cleanB = $b.Trim()
+        if ($cleanB -eq $current) {
+            Write-Host ('  [' + $i + '] ' + $cleanB + ' *') -ForegroundColor Green
+        } else {
+            Write-Host ('  [' + $i + '] ' + $cleanB)
+        }
+        $i++
+    }
+    Write-Host ''
+    
+    $choice = Read-Host '  Escolha o numero ou digite o nome'
+    if ($choice -match '^\d+$' -and [int]$choice -ge 1 -and [int]$choice -le $branchList.Count) {
+        $selected = $branchList[[int]$choice - 1].Trim()
+        if ($selected -eq $current) {
+            Write-Host 'Ja esta nesta branch' -ForegroundColor Yellow
+        } else {
+            git checkout $selected
+        }
+    } elseif ($choice) {
+        git checkout $choice
+    } else {
+        Write-Host '  Operacao cancelada' -ForegroundColor Yellow
+    }
+}
+
+function global:gdiff {
+    param([string[]]$DiffArgs)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    if ($DiffArgs) {
+        git diff @DiffArgs
+    } else {
+        git diff
+    }
+}
+
+function global:gnew {
+    param([string]$Name, [string]$BaseBranch)
+    if (-not (Test-GitRepo)) {
+        Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
+        return
+    }
+    
+    if (-not $Name) {
+        $Name = Read-Host 'Nome da nova branch'
+        if (-not $Name) {
+            Write-Host 'Cancelado' -ForegroundColor Yellow
+            return
+        }
+    }
+    
+    $current = Get-CurrentBranch
+    
+    if ($BaseBranch) {
+        git checkout -b $Name $BaseBranch
+        return
+    }
+    
+    Write-Host ''
+    Write-Host '  Criar a partir de:' -ForegroundColor Cyan
+    Write-Host ('  [1] Branch atual: ' + $current) -ForegroundColor White
+    Write-Host '  [2] main / master' -ForegroundColor White
+    Write-Host '  [3] Outra branch' -ForegroundColor White
+    Write-Host ''
+    
+    $choice = Read-Host '  Escolha [1]'
+    switch ($choice) {
+        '2' {
+            $defaultB = 'main'
+            git show-ref --verify --quiet refs/heads/main 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                git show-ref --verify --quiet refs/heads/master 2>$null
+                if ($LASTEXITCODE -eq 0) {
+                    $defaultB = 'master'
+                }
+            }
+            git checkout -b $Name $defaultB
+        }
+        '3' {
+            $base = Read-Host 'Nome da branch base'
+            if ($base) {
+                git checkout -b $Name $base
+            } else {
+                git checkout -b $Name
+            }
+        }
+        default {
+            git checkout -b $Name
+        }
+    }
+}
+
+function global:ginit {
+    param([string]$RepoName, [string]$DefaultBranch = 'main')
+    Write-Host ''
+    Write-Host '  Inicializar Repositorio Git' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
+    Write-Host ''
+    
+    if (Test-GitRepo) {
+        Write-Host '  Ja existe um repositorio Git aqui' -ForegroundColor Yellow
+        $reinit = Read-Host '  Deseja reinicializar? [s/N]'
+        if ($reinit -ne 's' -and $reinit -ne 'S') {
+            Write-Host '  Cancelado' -ForegroundColor Yellow
+            return
+        }
+    }
+    
+    if (-not $RepoName) {
+        $RepoName = Read-Host 'Nome do repositorio [padrao: nome da pasta]'
+        if (-not $RepoName) {
+            $RepoName = Split-Path -Leaf (Get-Location)
+        }
+    }
+    
+    if (-not $DefaultBranch) {
+        $DefaultBranch = 'main'
+    }
+    
+    Write-Host ''
+    Write-Host ('  Inicializando repositorio: ' + $RepoName) -ForegroundColor Cyan
+    Write-Host ('  Branch padrao: ' + $DefaultBranch) -ForegroundColor Cyan
+    Write-Host ''
+    
+    git init
+    if ($LASTEXITCODE -eq 0) {
+        git branch -M $DefaultBranch 2>$null
+        
+        # Verificar / criar .gitignore se nao existir
+        if (-not (Test-Path ".gitignore")) {
+            $createIgnore = Read-Host '  Criar .gitignore padrao para desenvolvimento? [S/n]'
+            if ($createIgnore -ne 'n' -and $createIgnore -ne 'N') {
+                $ignoreContent = @"
+# ===========================
+# Ambientes e Seguranca
+# ===========================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ===========================
+# Python
+# ===========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# ===========================
+# Node
+# ===========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ===========================
+# IDEs e OS
+# ===========================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.sqlite3
+"@
+                $ignoreContent | Out-File -FilePath ".gitignore" -Encoding utf8
+                Write-Host '  .gitignore criado!' -ForegroundColor Green
+            }
+        }
+        
+        Write-Host '  Repositorio criado com sucesso!' -ForegroundColor Green
+        
+        $addRemote = Read-Host '  Adicionar remote origin? [s/N]'
+        if ($addRemote -eq 's' -or $addRemote -eq 'S') {
+            $url = Read-Host '  URL do repositorio remoto'
+            if ($url) {
+                git remote add origin $url
+                Write-Host ('  Remote adicionado: ' + $url) -ForegroundColor Green
+            }
+        }
+        
+        $firstCommit = Read-Host '  Criar primeiro commit? [S/n]'
+        if ($firstCommit -ne 'n' -and $firstCommit -ne 'N') {
+            git add .
+            $msg = Read-Host '  Mensagem do commit [feat: inicializa projeto]'
+            if (-not $msg) {
+                $msg = 'feat: inicializa projeto'
+            }
+            git commit -m $msg
+            Write-Host '  Primeiro commit criado!' -ForegroundColor Green
+            
+            if ($addRemote -eq 's' -or $addRemote -eq 'S') {
+                $pushNow = Read-Host '  Fazer push para origin agora? [s/N]'
+                if ($pushNow -eq 's' -or $pushNow -eq 'S') {
+                    git push -u origin $DefaultBranch
+                }
+            }
+        }
+        
+        Write-Host ''
+        Write-Host '  Repositorio pronto!' -ForegroundColor Green
+        Write-Host '  Use gs para ver o status' -ForegroundColor Yellow
+    } else {
+        Write-Host '  Erro ao inicializar repositorio' -ForegroundColor Red
+    }
+}
+
+# ============================================================
+#  DOCKER
+# ============================================================
+
+function global:dps { param([string[]]$Args) if ($Args) { docker ps @Args } else { docker ps } }
+function global:dpsa { param([string[]]$Args) if ($Args) { docker ps -a @Args } else { docker ps -a } }
+function global:dimg { param([string[]]$Args) if ($Args) { docker images @Args } else { docker images } }
+function global:dup { param([string[]]$Args) if ($Args) { docker compose up -d @Args } else { docker compose up -d } }
+function global:ddown { param([string[]]$Args) if ($Args) { docker compose down @Args } else { docker compose down } }
+function global:drestart { param([string[]]$Args) if ($Args) { docker compose restart @Args } else { docker compose restart } }
+function global:dlogs { param([string[]]$Args) if ($Args) { docker compose logs -f @Args } else { docker compose logs -f } }
 
 function global:dexec {
+    param([string]$Container, [string]$Command = '/bin/sh')
+    if ($Container) {
+        docker exec -it $Container $Command
+        return
+    }
     $containers = docker ps --format '{{.Names}}' 2>$null
     if (-not $containers) {
         Write-Host 'Nenhum container ativo' -ForegroundColor Yellow
@@ -1206,7 +1145,9 @@ function global:dexec {
     Write-Host ''
     $choice = Read-Host '  Escolha o numero'
     if ($choice -match '^\d+$' -and [int]$choice -ge 1 -and [int]$choice -le $containerList.Count) {
-        docker exec -it $containerList[[int]$choice - 1] /bin/sh
+        $selected = $containerList[[int]$choice - 1]
+        Write-Host "Conectando a $selected..." -ForegroundColor Green
+        docker exec -it $selected $Command
     } else {
         Write-Host '  Opcao invalida' -ForegroundColor Red
     }
@@ -1217,7 +1158,9 @@ function global:dclean {
     docker container prune -f
     Write-Host 'Limpando imagens nao utilizadas...' -ForegroundColor Yellow
     docker image prune -f
-    Write-Host 'Concluido' -ForegroundColor Green
+    Write-Host 'Limpando volumes orfaos...' -ForegroundColor Yellow
+    docker volume prune -f
+    Write-Host 'Concluido!' -ForegroundColor Green
 }
 
 function global:dinit {
@@ -1225,6 +1168,14 @@ function global:dinit {
     Write-Host '  Gerar Arquivos Docker Personalizados' -ForegroundColor Cyan
     Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
     Write-Host ''
+    
+    if (Test-Path "Dockerfile" -or Test-Path "docker-compose.yml") {
+        $ovr = Read-Host '  Arquivos Dockerfile/docker-compose ja existem. Sobrescrever? [s/N]'
+        if ($ovr -ne 's' -and $ovr -ne 'S') {
+            Write-Host '  Operacao cancelada' -ForegroundColor Yellow
+            return
+        }
+    }
     
     $projectType = Get-ProjectType
     $appName = Get-EnvVar "APP_NAME"
@@ -1247,15 +1198,15 @@ function global:dinit {
     Write-Host '  Tipo de projeto detectado:' -ForegroundColor Cyan
     switch ($projectType) {
         "django" { Write-Host '    Django (manage.py encontrado)' -ForegroundColor Green }
-        "python" { Write-Host '    Python (requirements.txt encontrado)' -ForegroundColor Green }
-        "node" { Write-Host '    Node.js (package.json encontrado)' -ForegroundColor Green }
-        "java" { Write-Host '    Java (pom.xml encontrado)' -ForegroundColor Green }
-        "go" { Write-Host '    Go (go.mod encontrado)' -ForegroundColor Green }
-        default { Write-Host '    Tipo nao identificado' -ForegroundColor Yellow }
+        "python" { Write-Host '    Python (requirements.txt/pyproject.toml encontrado)' -ForegroundColor Green }
+        "node"   { Write-Host '    Node.js (package.json encontrado)' -ForegroundColor Green }
+        "java"   { Write-Host '    Java (pom.xml encontrado)' -ForegroundColor Green }
+        "go"     { Write-Host '    Go (go.mod encontrado)' -ForegroundColor Green }
+        default  { Write-Host '    Generico / Python' -ForegroundColor Yellow }
     }
     Write-Host ''
     
-    if ($projectType -eq "django" -or $projectType -eq "python") {
+    if ($projectType -eq "django" -or $projectType -eq "python" -or $projectType -eq "unknown") {
         $pythonVersion = Get-PythonVersion
         Write-Host ('  Versao Python detectada: ' + $pythonVersion) -ForegroundColor Green
         
@@ -1272,7 +1223,7 @@ function global:dinit {
             $useDb = "s"
         } else {
             $useDb = Read-Host '  Incluir PostgreSQL? [s/N]'
-            if ($useDb -eq "s") {
+            if ($useDb -eq "s" -or $useDb -eq "S") {
                 $dbPort = Read-Host '    Porta do PostgreSQL [5432]'
                 if (-not $dbPort) { $dbPort = "5432" }
                 $dbName = Read-Host '    Nome do banco [app_db]'
@@ -1289,11 +1240,20 @@ function global:dinit {
             Write-Host ('  Redis detectado no .env: ' + $redisUrl) -ForegroundColor Green
             $useRedis = "s"
         } else {
-            $useRedis = Read-Host '  Incluir Redis? [s/N]'
+            $rChoice = Read-Host '  Incluir Redis? [s/N]'
+            if ($rChoice -eq 's' -or $rChoice -eq 'S') {
+                $useRedis = "s"
+            }
         }
         
         Write-Host ''
         Write-Host '  Gerando Dockerfile...' -ForegroundColor Cyan
+        
+        $cmdEntry = if ($projectType -eq "django") {
+            'CMD ["python", "manage.py", "runserver", "0.0.0.0:' + $appPort + '"]'
+        } else {
+            'CMD ["python", "main.py"]'
+        }
         
         $dockerfile = @"
 FROM python:$pythonVersion-slim
@@ -1307,29 +1267,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt* .
+RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi
 
 COPY . .
 
 EXPOSE $appPort
 
+$cmdEntry
 "@
-        
-        if ($projectType -eq "django") {
-            $dockerfile += @"
-CMD ["python", "manage.py", "runserver", "0.0.0.0:$appPort"]
-"@
-        } else {
-            $dockerfile += @"
-CMD ["python", "app.py"]
-"@
-        }
-        
         $dockerfile | Out-File -FilePath "Dockerfile" -Encoding utf8
         Write-Host '  Dockerfile criado!' -ForegroundColor Green
         
         Write-Host '  Gerando docker-compose.yml...' -ForegroundColor Cyan
+        
+        $depsList = @()
+        if ($useDb -eq "s" -or $useDb -eq "S") { $depsList += "      - db" }
+        if ($useRedis -eq "s" -or $useRedis -eq "S") { $depsList += "      - redis" }
         
         $compose = @"
 version: '3.8'
@@ -1346,28 +1300,11 @@ services:
       - .:/app
     restart: unless-stopped
 "@
-        
-        if ($useDb -eq "s") {
-            $compose += @"
-
-    depends_on:
-      - db
-"@
+        if ($depsList.Count -gt 0) {
+            $compose += "`n    depends_on:`n" + ($depsList -join "`n")
         }
         
-        if ($useRedis -eq "s") {
-            if ($useDb -eq "s") {
-                $compose = $compose -replace "      - db", "      - db`n      - redis"
-            } else {
-                $compose += @"
-
-    depends_on:
-      - redis
-"@
-            }
-        }
-        
-        if ($useDb -eq "s") {
+        if ($useDb -eq "s" -or $useDb -eq "S") {
             $compose += @"
 
   db:
@@ -1385,7 +1322,7 @@ services:
 "@
         }
         
-        if ($useRedis -eq "s") {
+        if ($useRedis -eq "s" -or $useRedis -eq "S") {
             $compose += @"
 
   redis:
@@ -1397,7 +1334,7 @@ services:
 "@
         }
         
-        if ($useDb -eq "s") {
+        if ($useDb -eq "s" -or $useDb -eq "S") {
             $compose += @"
 
 volumes:
@@ -1408,7 +1345,6 @@ volumes:
         $compose | Out-File -FilePath "docker-compose.yml" -Encoding utf8
         Write-Host '  docker-compose.yml criado!' -ForegroundColor Green
         
-        Write-Host '  Gerando .dockerignore...' -ForegroundColor Cyan
         $dockerignore = @"
 .git
 .gitignore
@@ -1424,9 +1360,7 @@ __pycache__
 .Python
 venv/
 .venv/
-*.so
-*.egg
-*.egg-info/
+env/
 dist/
 build/
 .pytest_cache/
@@ -1440,15 +1374,10 @@ htmlcov/
         if (-not $appPort) {
             $appPort = Read-Host 'Porta da aplicacao [3000]'
             if (-not $appPort) { $appPort = "3000" }
-        } else {
-            Write-Host ('  Porta detectada do .env: ' + $appPort) -ForegroundColor Green
         }
         
-        Write-Host ''
-        Write-Host '  Gerando Dockerfile...' -ForegroundColor Cyan
-        
         $dockerfile = @"
-FROM node:18-alpine
+FROM node:20-alpine
 
 WORKDIR /app
 
@@ -1462,11 +1391,8 @@ EXPOSE $appPort
 
 CMD ["npm", "start"]
 "@
-        
         $dockerfile | Out-File -FilePath "Dockerfile" -Encoding utf8
         Write-Host '  Dockerfile criado!' -ForegroundColor Green
-        
-        Write-Host '  Gerando docker-compose.yml...' -ForegroundColor Cyan
         
         $compose = @"
 version: '3.8'
@@ -1484,14 +1410,13 @@ services:
       - /app/node_modules
     restart: unless-stopped
 "@
-        
         $compose | Out-File -FilePath "docker-compose.yml" -Encoding utf8
         Write-Host '  docker-compose.yml criado!' -ForegroundColor Green
         
-        Write-Host '  Gerando .dockerignore...' -ForegroundColor Cyan
         $dockerignore = @"
 node_modules
 npm-debug.log
+yarn-error.log
 .git
 .gitignore
 .env
@@ -1501,23 +1426,15 @@ npm-debug.log
 .idea
 coverage/
 dist/
+build/
 "@
         $dockerignore | Out-File -FilePath ".dockerignore" -Encoding utf8
         Write-Host '  .dockerignore criado!' -ForegroundColor Green
-        
-    } else {
-        Write-Host '  Tipo de projeto nao suportado para geracao automatica' -ForegroundColor Yellow
-        Write-Host '  Use dinit-custom para criar arquivos personalizados' -ForegroundColor Yellow
-        return
     }
     
     Write-Host ''
-    Write-Host '  Arquivos Docker criados com sucesso!' -ForegroundColor Green
-    Write-Host ''
-    Write-Host '  Proximos passos:' -ForegroundColor Cyan
-    Write-Host '    dup        - Iniciar containers' -ForegroundColor White
-    Write-Host '    dlogs      - Ver logs' -ForegroundColor White
-    Write-Host '    ddown      - Parar containers' -ForegroundColor White
+    Write-Host '  Arquivos Docker configurados com sucesso!' -ForegroundColor Green
+    Write-Host '  Use dup para iniciar containers ou dlogs para monitorar' -ForegroundColor Yellow
     Write-Host ''
 }
 
@@ -1526,6 +1443,7 @@ dist/
 # ============================================================
 
 function global:env-new {
+    param([string]$TargetFile = '.env')
     $template = @"
 # ===========================
 # Configuracao da Aplicacao
@@ -1542,13 +1460,13 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=meu_banco
 DB_USER=usuario
-DB_PASSWORD=senha
+DB_PASSWORD=senha_secreta
 
 # ===========================
-# Autenticacao
+# Autenticacao & Seguranca
 # ===========================
-SECRET_KEY=altere-esta-chave
-JWT_SECRET=altere-esta-chave
+SECRET_KEY=$( [System.Guid]::NewGuid().ToString('N') + [System.Guid]::NewGuid().ToString('N') )
+JWT_SECRET=$( [System.Guid]::NewGuid().ToString('N') )
 
 # ===========================
 # Servicos Externos
@@ -1557,48 +1475,75 @@ API_KEY=sua-api-key
 REDIS_URL=redis://localhost:6379
 "@
 
-    if (Test-Path ".env") {
-        $overwrite = Read-Host '.env ja existe. Sobrescrever? (s/N)'
+    if (Test-Path $TargetFile) {
+        $overwrite = Read-Host "$TargetFile ja existe. Sobrescrever? (s/N)"
         if ($overwrite -ne 's' -and $overwrite -ne 'S') {
             Write-Host 'Cancelado' -ForegroundColor Yellow
             return
         }
     }
-    $template | Out-File -FilePath ".env" -Encoding utf8
-    Write-Host '.env criado com sucesso!' -ForegroundColor Green
+    $template | Out-File -FilePath $TargetFile -Encoding utf8
+    Write-Host "$TargetFile criado com sucesso!" -ForegroundColor Green
 }
 
 function global:env-edit {
-    if (-not (Test-Path ".env")) {
-        Write-Host '.env nao encontrado. Use env-new para criar' -ForegroundColor Yellow
+    param([string]$File = '.env')
+    if (-not (Test-Path $File)) {
+        Write-Host "$File nao encontrado. Use env-new para criar" -ForegroundColor Yellow
         return
     }
     $editor = $env:EDITOR
-    if (-not $editor) { $editor = 'notepad' }
-    & $editor ".env"
+    if (-not $editor) {
+        if (Get-Command code -ErrorAction SilentlyContinue) {
+            $editor = 'code'
+        } else {
+            $editor = 'notepad'
+        }
+    }
+    Start-Process $editor -ArgumentList $File
 }
 
 function global:env-show {
-    if (-not (Test-Path ".env")) {
-        Write-Host '.env nao encontrado' -ForegroundColor Yellow
+    param([string]$File = '.env')
+    if (-not (Test-Path $File)) {
+        Write-Host "$File nao encontrado" -ForegroundColor Yellow
         return
     }
-    Get-Content ".env" | ForEach-Object {
-        if ($_ -match '^(.+?)=(.+)$' -and $Matches[1] -match '(PASSWORD|SECRET|KEY|TOKEN)$') {
-            ($Matches[1] + '=********')
+    Get-Content $File | ForEach-Object {
+        $line = $_
+        if ($line -match '^\s*#') {
+            Write-Host $line -ForegroundColor DarkGray
+        } elseif ($line -match '^([^=]+)=(.*)$') {
+            $k = $Matches[1].Trim()
+            $v = $Matches[2].Trim()
+            if ($k -match '(?i)(PASSWORD|SECRET|KEY|TOKEN|AUTH|CREDENTIAL|PRIVATE)') {
+                Write-Host "$k=" -NoNewline -ForegroundColor Cyan
+                Write-Host '********' -ForegroundColor Yellow
+            } else {
+                Write-Host "$k=" -NoNewline -ForegroundColor Cyan
+                Write-Host $v -ForegroundColor White
+            }
         } else {
-            $_
+            Write-Host $line
         }
     }
 }
 
 function global:env-copy {
-    if (-not (Test-Path ".env.example")) {
-        Write-Host '.env.example nao encontrado' -ForegroundColor Yellow
+    param([string]$Source = '.env.example', [string]$Target = '.env')
+    if (-not (Test-Path $Source)) {
+        Write-Host "$Source nao encontrado" -ForegroundColor Yellow
         return
     }
-    Copy-Item ".env.example" ".env" -Force
-    Write-Host '.env copiado de .env.example' -ForegroundColor Green
+    if (Test-Path $Target) {
+        $ovr = Read-Host "$Target ja existe. Sobrescrever? [s/N]"
+        if ($ovr -ne 's' -and $ovr -ne 'S') {
+            Write-Host 'Operacao cancelada' -ForegroundColor Yellow
+            return
+        }
+    }
+    Copy-Item $Source $Target -Force
+    Write-Host "$Target copiado de $Source" -ForegroundColor Green
 }
 
 # ============================================================
@@ -1606,72 +1551,114 @@ function global:env-copy {
 # ============================================================
 
 function global:serve {
+    param([int]$Port = 8000)
+    Enable-Venv | Out-Null
+    
     if (Test-Path "manage.py") {
-        Write-Host 'Detectado: Django' -ForegroundColor Cyan
-        python manage.py runserver
+        Write-Host "Detectado: Django (Porta $Port)" -ForegroundColor Cyan
+        python manage.py runserver "0.0.0.0:$Port"
     } elseif (Test-Path "package.json") {
-        $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
-        if ($pkg.scripts.dev) {
-            Write-Host 'Detectado: Node.js (npm run dev)' -ForegroundColor Cyan
-            npm run dev
-        } elseif ($pkg.scripts.start) {
-            Write-Host 'Detectado: Node.js (npm start)' -ForegroundColor Cyan
+        try {
+            $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
+            if ($pkg.scripts.dev) {
+                Write-Host 'Detectado: Node.js (npm run dev)' -ForegroundColor Cyan
+                npm run dev
+            } elseif ($pkg.scripts.start) {
+                Write-Host 'Detectado: Node.js (npm start)' -ForegroundColor Cyan
+                npm start
+            } else {
+                Write-Host 'Nenhum script dev/start encontrado em package.json' -ForegroundColor Yellow
+            }
+        } catch {
             npm start
-        } else {
-            Write-Host 'Nenhum script dev/start encontrado' -ForegroundColor Yellow
         }
     } elseif (Test-Path "main.py") {
-        Write-Host 'Detectado: FastAPI/Uvicorn' -ForegroundColor Cyan
-        uvicorn main:app --reload
+        Write-Host "Detectado: FastAPI/Uvicorn (Porta $Port)" -ForegroundColor Cyan
+        uvicorn main:app --reload --port $Port --host 0.0.0.0
     } elseif (Test-Path "app.py") {
-        Write-Host 'Detectado: Flask' -ForegroundColor Cyan
-        flask run
+        Write-Host "Detectado: Flask (Porta $Port)" -ForegroundColor Cyan
+        $env:FLASK_RUN_PORT = $Port
+        flask run --port $Port --host 0.0.0.0
     } elseif (Test-Path "index.html") {
-        Write-Host 'Detectado: HTML estatico' -ForegroundColor Cyan
-        python -m http.server 8000
-    } elseif (Test-Path "requirements.txt") {
-        Write-Host 'Detectado: Python (sem framework)' -ForegroundColor Cyan
-        python -m http.server 8000
+        Write-Host "Detectado: HTML estatico (Porta $Port)" -ForegroundColor Cyan
+        python -m http.server $Port
     } else {
-        Write-Host 'Tipo de projeto nao identificado' -ForegroundColor Yellow
+        Write-Host "Servindo diretorio atual na porta $Port..." -ForegroundColor Cyan
+        python -m http.server $Port
     }
 }
 
 function global:deps {
+    Enable-Venv | Out-Null
     if (Test-Path "requirements.txt") {
         Write-Host 'Instalando dependencias Python...' -ForegroundColor Cyan
-        Enable-Venv | Out-Null
-        pip install -r requirements.txt
+        if (Get-Command uv -ErrorAction SilentlyContinue) {
+            Write-Host 'Usando uv pip (ultrarrapido)...' -ForegroundColor Green
+            uv pip install -r requirements.txt
+        } else {
+            pip install -r requirements.txt
+        }
+    } elseif (Test-Path "pnpm-lock.yaml") {
+        Write-Host 'Instalando dependencias com pnpm...' -ForegroundColor Cyan
+        pnpm install
+    } elseif (Test-Path "yarn.lock") {
+        Write-Host 'Instalando dependencias com yarn...' -ForegroundColor Cyan
+        yarn install
     } elseif (Test-Path "package.json") {
-        Write-Host 'Instalando dependencias Node.js...' -ForegroundColor Cyan
+        Write-Host 'Instalando dependencias Node.js com npm...' -ForegroundColor Cyan
         npm install
     } elseif (Test-Path "Pipfile") {
         Write-Host 'Instalando com pipenv...' -ForegroundColor Cyan
         pipenv install
     } elseif (Test-Path "pyproject.toml") {
-        Write-Host 'Instalando com poetry...' -ForegroundColor Cyan
-        poetry install
+        if (Get-Command poetry -ErrorAction SilentlyContinue) {
+            Write-Host 'Instalando com poetry...' -ForegroundColor Cyan
+            poetry install
+        } elseif (Get-Command uv -ErrorAction SilentlyContinue) {
+            Write-Host 'Instalando com uv...' -ForegroundColor Cyan
+            uv pip install -e .
+        } else {
+            pip install -e .
+        }
     } else {
         Write-Host 'Nenhum gerenciador de dependencias detectado' -ForegroundColor Yellow
     }
 }
 
 function global:mkproj {
-    $name = Read-Host 'Nome do projeto (Enter para criar na pasta atual)'
-    if (-not $name) {
+    param([string]$Name, [switch]$WithDocker)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do projeto (Enter para criar na pasta atual)'
+    }
+    if (-not $Name) {
         $basePath = '.'
         $displayName = (Get-Location | Split-Path -Leaf)
         Write-Host ('Criando estrutura na pasta atual: ' + $displayName) -ForegroundColor Cyan
     } else {
-        $basePath = $name
-        $displayName = $name
-        New-Item -ItemType Directory -Path $name -Force | Out-Null
+        $basePath = $Name
+        $displayName = $Name
+        New-Item -ItemType Directory -Path $Name -Force | Out-Null
     }
-    New-Item -ItemType Directory -Path ($basePath + '\src') -Force | Out-Null
-    New-Item -ItemType Directory -Path ($basePath + '\tests') -Force | Out-Null
-    New-Item -ItemType Directory -Path ($basePath + '\docs') -Force | Out-Null
-    New-Item -ItemType File -Path ($basePath + '\README.md') -Force | Out-Null
+    
+    New-Item -ItemType Directory -Path (Join-Path $basePath 'src') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $basePath 'tests') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $basePath 'docs') -Force | Out-Null
+    
+    $readmePath = Join-Path $basePath 'README.md'
+    if (-not (Test-Path $readmePath)) {
+        "# $displayName`n`nProjeto criado com DevShortcuts." | Out-File -FilePath $readmePath -Encoding utf8
+    }
+    
     $gitignoreTemplate = @"
+# ===========================
+# Ambientes e Seguranca
+# ===========================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
 # ===========================
 # Python
 # ===========================
@@ -1681,30 +1668,17 @@ __pycache__/
 *.so
 .Python
 build/
-develop-eggs/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
 wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# ===========================
-# Virtual Environments
-# ===========================
 venv/
 .venv/
-ENV/
 env/
-.env
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 
 # ===========================
 # Node.js
@@ -1713,99 +1687,56 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
 .npm
 .yarn
 
 # ===========================
-# Docker
-# ===========================
-docker-compose.override.yml
-.dockerignore
-
-# ===========================
-# IDEs e Editores
+# IDEs & OS
 # ===========================
 .vscode/
 .idea/
 *.swp
 *.swo
-*~
 .DS_Store
 Thumbs.db
-
-# ===========================
-# Logs e Databases
-# ===========================
 *.log
-*.sqlite
 *.sqlite3
-
-# ===========================
-# Arquivos de Ambiente
-# ===========================
-.env
-.env.local
-.env.*.local
-
-# ===========================
-# Build e Cache
-# ===========================
-.cache/
-.temp/
-.tmp/
-*.pyc
-*.pyo
-*.pyd
-.Python
-pip-log.txt
-pip-delete-this-directory.txt
-.tox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
-cover/
 "@
-    $gitignoreTemplate | Out-File -FilePath ($basePath + '\.gitignore') -Encoding utf8
+    $gitignorePath = Join-Path $basePath '.gitignore'
+    if (-not (Test-Path $gitignorePath)) {
+        $gitignoreTemplate | Out-File -FilePath $gitignorePath -Encoding utf8
+    }
+    
     $envTemplate = @"
-# ===========================
-# Configuracao da Aplicacao
-# ===========================
-APP_NAME=meu-app
+APP_NAME=$displayName
 APP_ENV=development
 APP_DEBUG=true
 APP_PORT=8000
 
-# ===========================
-# Banco de Dados
-# ===========================
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=meu_banco
-DB_USER=usuario
-DB_PASSWORD=senha
+DB_NAME=${displayName}_db
+DB_USER=postgres
+DB_PASSWORD=postgres
 
-# ===========================
-# Autenticacao
-# ===========================
-SECRET_KEY=altere-esta-chave
-JWT_SECRET=altere-esta-chave
-
-# ===========================
-# Servicos Externos
-# ===========================
-API_KEY=sua-api-key
-REDIS_URL=redis://localhost:6379
+SECRET_KEY=$( [System.Guid]::NewGuid().ToString('N') )
 "@
-    $envTemplate | Out-File -FilePath ($basePath + '\.env.example') -Encoding utf8
-    $docker = Read-Host 'Incluir suporte Docker? (s/N)'
-    if ($docker -eq 's' -or $docker -eq 'S') {
+    $envPath = Join-Path $basePath '.env.example'
+    if (-not (Test-Path $envPath)) {
+        $envTemplate | Out-File -FilePath $envPath -Encoding utf8
+    }
+    
+    if (-not $WithDocker) {
+        $dockerChoice = Read-Host 'Incluir suporte Docker? (s/N)'
+        if ($dockerChoice -eq 's' -or $dockerChoice -eq 'S') {
+            $WithDocker = $true
+        }
+    }
+    
+    if ($WithDocker) {
+        $dockerfilePath = Join-Path $basePath 'Dockerfile'
+        $composePath = Join-Path $basePath 'docker-compose.yml'
+        
         $dockerfileTemplate = @"
 FROM python:3.11-slim
 
@@ -1818,22 +1749,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt* .
+RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi
 
 COPY . .
 
 EXPOSE 8000
 
-CMD ["python", "app.py"]
+CMD ["python", "src/main.py"]
 "@
-        $dockerfileTemplate | Out-File -FilePath ($basePath + '\Dockerfile') -Encoding utf8
         $composeTemplate = @"
 version: '3.8'
 
 services:
   app:
     build: .
+    container_name: $displayName
     ports:
       - "8000:8000"
     env_file:
@@ -1841,74 +1772,141 @@ services:
     volumes:
       - .:/app
     restart: unless-stopped
-    depends_on:
-      - db
-      - redis
-
-  db:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_DB: meu_banco
-      POSTGRES_USER: usuario
-      POSTGRES_PASSWORD: senha
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    restart: unless-stopped
-
-volumes:
-  postgres_data:
 "@
-        $composeTemplate | Out-File -FilePath ($basePath + '\docker-compose.yml') -Encoding utf8
-        Write-Host ('Projeto [' + $displayName + '] criado:') -ForegroundColor Green
-        Write-Host ('  ' + $displayName + '/')
-        Write-Host '  ├── src/'
-        Write-Host '  ├── tests/'
-        Write-Host '  ├── docs/'
-        Write-Host '  ├── README.md'
-        Write-Host '  ├── .gitignore'
-        Write-Host '  ├── .env.example'
+        $dockerfileTemplate | Out-File -FilePath $dockerfilePath -Encoding utf8
+        $composeTemplate | Out-File -FilePath $composePath -Encoding utf8
+    }
+    
+    Write-Host ''
+    Write-Host ('Projeto [' + $displayName + '] criado com sucesso!') -ForegroundColor Green
+    Write-Host ('  ' + $displayName + '/')
+    Write-Host '  ├── src/'
+    Write-Host '  ├── tests/'
+    Write-Host '  ├── docs/'
+    Write-Host '  ├── README.md'
+    Write-Host '  ├── .gitignore'
+    Write-Host '  ├── .env.example'
+    if ($WithDocker) {
         Write-Host '  ├── Dockerfile'
         Write-Host '  └── docker-compose.yml'
-    } else {
-        Write-Host ('Projeto [' + $displayName + '] criado:') -ForegroundColor Green
-        Write-Host ('  ' + $displayName + '/')
-        Write-Host '  ├── src/'
-        Write-Host '  ├── tests/'
-        Write-Host '  ├── docs/'
-        Write-Host '  ├── README.md'
-        Write-Host '  ├── .gitignore'
-        Write-Host '  └── .env.example'
     }
+    Write-Host ''
 }
 
 function global:pyvenv {
+    param([string]$Name = '.venv')
     if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
-        Write-Host 'Python nao encontrado' -ForegroundColor Red
+        Write-Host 'Python nao encontrado no PATH' -ForegroundColor Red
         return
     }
-    if (-not (Test-Path "venv")) {
-        Write-Host 'Criando virtualenv...' -ForegroundColor Cyan
-        python -m venv venv
+    if (-not (Test-Path $Name)) {
+        Write-Host "Criando virtualenv ($Name)..." -ForegroundColor Cyan
+        if (Get-Command uv -ErrorAction SilentlyContinue) {
+            uv venv $Name
+        } else {
+            python -m venv $Name
+        }
     }
-    Write-Host 'Ativando virtualenv...' -ForegroundColor Green
-    & '.\venv\Scripts\Activate.ps1'
+    Write-Host "Ativando virtualenv ($Name)..." -ForegroundColor Green
+    . ".\$Name\Scripts\Activate.ps1"
 }
 
 function global:port {
-    $p = Read-Host 'Numero da porta'
-    if ($p -match '^\d+$') {
-        netstat -ano | Select-String (':' + $p + '\s')
-    } else {
-        Write-Host 'Porta invalida' -ForegroundColor Red
+    param([string]$PortNumber, [switch]$Kill)
+    if (-not $PortNumber) {
+        $PortNumber = Read-Host 'Numero da porta'
     }
+    if (-not ($PortNumber -match '^\d+$')) {
+        Write-Host 'Porta invalida' -ForegroundColor Red
+        return
+    }
+    
+    $p = [int]$PortNumber
+    Write-Host ''
+    Write-Host "  Inspecionando conexoes na porta $p..." -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
+    
+    $found = $false
+    $pidsToKill = @()
+    
+    try {
+        $conns = Get-NetTCPConnection -LocalPort $p -ErrorAction SilentlyContinue
+        if ($conns) {
+            $found = $true
+            foreach ($conn in $conns) {
+                $pidNum = $conn.OwningProcess
+                $procName = "Desconhecido"
+                $procPath = ""
+                try {
+                    $proc = Get-Process -Id $pidNum -ErrorAction SilentlyContinue
+                    if ($proc) {
+                        $procName = $proc.ProcessName
+                        $procPath = $proc.Path
+                    }
+                } catch {}
+                
+                Write-Host "  Estado:       " -NoNewline -ForegroundColor DarkGray
+                Write-Host "$($conn.State)" -ForegroundColor Yellow
+                Write-Host "  Processo:     " -NoNewline -ForegroundColor DarkGray
+                Write-Host "$procName (PID: $pidNum)" -ForegroundColor Green
+                if ($procPath) {
+                    Write-Host "  Caminho:      " -NoNewline -ForegroundColor DarkGray
+                    Write-Host "$procPath" -ForegroundColor DarkGray
+                }
+                Write-Host "  Endereco:     " -NoNewline -ForegroundColor DarkGray
+                Write-Host "$($conn.LocalAddress):$($conn.LocalPort)" -ForegroundColor White
+                Write-Host ''
+                
+                if ($pidNum -gt 0 -and $pidsToKill -notcontains $pidNum) {
+                    $pidsToKill += $pidNum
+                }
+            }
+        }
+    } catch {}
+    
+    if (-not $found) {
+        $netstatOutput = netstat -ano | Select-String (':' + $p + '\s')
+        if ($netstatOutput) {
+            $found = $true
+            Write-Host '  Conexoes encontradas via netstat:' -ForegroundColor Yellow
+            $netstatOutput | ForEach-Object {
+                Write-Host ('    ' + $_.Line.Trim()) -ForegroundColor White
+                if ($_.Line -match '\s+(\d+)\s*$') {
+                    $rawPid = [int]$Matches[1]
+                    if ($rawPid -gt 0 -and $pidsToKill -notcontains $rawPid) {
+                        $pidsToKill += $rawPid
+                    }
+                }
+            }
+            Write-Host ''
+        }
+    }
+    
+    if (-not $found) {
+        Write-Host "  Nenhum processo escutando na porta $p." -ForegroundColor Green
+        Write-Host ''
+        return
+    }
+    
+    if ($pidsToKill.Count -gt 0) {
+        if ($Kill) {
+            foreach ($procId in $pidsToKill) {
+                Write-Host "  Encerrando processo PID $procId..." -ForegroundColor Yellow
+                Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+            }
+            Write-Host "  Processo(s) finalizado(s) com sucesso!" -ForegroundColor Green
+        } else {
+            $killChoice = Read-Host '  Deseja encerrar o(s) processo(s) nesta porta? [s/N]'
+            if ($killChoice -eq 's' -or $killChoice -eq 'S') {
+                foreach ($procId in $pidsToKill) {
+                    Write-Host "  Encerrando processo PID $procId..." -ForegroundColor Yellow
+                    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+                }
+                Write-Host "  Processo(s) finalizado(s) com sucesso!" -ForegroundColor Green
+            }
+        }
+    }
+    Write-Host ''
 }
 
 # ============================================================
@@ -1917,18 +1915,26 @@ function global:port {
 
 function global:myip {
     Write-Host ''
-    Write-Host '  IP Local:' -ForegroundColor Cyan -NoNewline
-    $local = (Get-NetIPAddress -AddressFamily IPv4 |
-        Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.IPAddress -ne '127.0.0.1' } |
-        Select-Object -First 1).IPAddress
-    Write-Host ('  ' + $local)
-
-    Write-Host '  IP Publico:' -ForegroundColor Cyan -NoNewline
+    Write-Host '  IP Local (IPv4): ' -ForegroundColor Cyan -NoNewline
     try {
-        $public = (Invoke-WebRequest -Uri "https://api.ipify.org" -UseBasicParsing -TimeoutSec 5).Content
-        Write-Host (' ' + $public)
+        $local = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+            Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.IPAddress -ne '127.0.0.1' -and $_.IPAddress -notmatch '^169\.254' } |
+            Select-Object -First 1).IPAddress
+        if ($local) {
+            Write-Host $local -ForegroundColor Green
+        } else {
+            Write-Host 'Nao identificado' -ForegroundColor Yellow
+        }
     } catch {
-        Write-Host '  [nao foi possivel obter]' -ForegroundColor Yellow
+        Write-Host 'Nao identificado' -ForegroundColor Yellow
+    }
+
+    Write-Host '  IP Publico:      ' -ForegroundColor Cyan -NoNewline
+    try {
+        $public = (Invoke-RestMethod -Uri "https://api.ipify.org" -TimeoutSec 3 -ErrorAction Stop).Trim()
+        Write-Host $public -ForegroundColor Green
+    } catch {
+        Write-Host '[offline ou indisponivel]' -ForegroundColor DarkGray
     }
     Write-Host ''
 }
@@ -1936,46 +1942,55 @@ function global:myip {
 function global:flush-dns {
     Write-Host 'Limpando cache DNS...' -ForegroundColor Yellow
     ipconfig /flushdns
+    Write-Host 'Cache DNS liberado com sucesso!' -ForegroundColor Green
 }
 
 function global:sysinfo {
     Write-Host ''
     Write-Host '  Informacoes do Sistema' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
     Write-Host ''
 
-    $os = Get-CimInstance Win32_OperatingSystem
-    $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-    $ram = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
-    $ramFree = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
-    $ramUsed = [math]::Round($ram - $ramFree, 2)
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        $ram = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
+        $ramFree = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
+        $ramUsed = [math]::Round($ram - $ramFree, 2)
+        $ramPercent = [math]::Round(($ramUsed / $ram) * 100, 1)
 
-    Write-Host ('  OS:     ' + $os.Caption + ' ' + $os.Version)
-    Write-Host ('  CPU:    ' + $cpu.Name)
-    Write-Host ('  RAM:    ' + [string]$ramUsed + 'GB / ' + [string]$ram + 'GB (livre: ' + [string]$ramFree + 'GB)')
+        Write-Host ('  SO:      ' + $os.Caption + ' (' + $os.Version + ')') -ForegroundColor White
+        Write-Host ('  CPU:     ' + $cpu.Name.Trim()) -ForegroundColor White
+        Write-Host ("  RAM:     $ramUsed GB / $ram GB (${ramPercent}% em uso - Livre: $ramFree GB)") -ForegroundColor White
 
-    Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
-        $total = [math]::Round($_.Size / 1GB, 1)
-        $free = [math]::Round($_.FreeSpace / 1GB, 1)
-        $used = [math]::Round($total - $free, 1)
-        Write-Host ('  Disco ' + $_.DeviceID + ' ') -ForegroundColor White -NoNewline
-        Write-Host ([string]$used + 'GB / ' + [string]$total + 'GB (livre: ' + [string]$free + 'GB)')
+        Write-Host ''
+        Write-Host '  Armazenamento:' -ForegroundColor Cyan
+        Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction SilentlyContinue | ForEach-Object {
+            $total = [math]::Round($_.Size / 1GB, 1)
+            $free = [math]::Round($_.FreeSpace / 1GB, 1)
+            $used = [math]::Round($total - $free, 1)
+            $pct = if ($total -gt 0) { [math]::Round(($used / $total) * 100, 1) } else { 0 }
+            Write-Host ('    Unidade ' + $_.DeviceID + ' ') -ForegroundColor Yellow -NoNewline
+            Write-Host ("$used GB / $total GB ($pct% usado - Livre: $free GB)") -ForegroundColor White
+        }
+    } catch {
+        Write-Host "  Erro ao obter metricas CIM: $($_.Exception.Message)" -ForegroundColor Red
     }
     Write-Host ''
 }
 
 function global:recycle {
-    Write-Host 'Limpando lixeira...' -ForegroundColor Yellow
+    Write-Host 'Esvaziando a lixeira do Windows...' -ForegroundColor Yellow
     Clear-RecycleBin -Force -ErrorAction SilentlyContinue
-    Write-Host 'Lixeira limpa' -ForegroundColor Green
+    Write-Host 'Lixeira limpa!' -ForegroundColor Green
 }
 
 function global:path-edit {
     Write-Host ''
-    Write-Host '  PATH do usuario:' -ForegroundColor Cyan
-    $env:PATH -split ';' | Where-Object { $_ } | ForEach-Object { Write-Host ('  ' + $_) }
+    Write-Host '  PATH configurado atualmente:' -ForegroundColor Cyan
+    $env:PATH -split ';' | Where-Object { $_.Trim() } | ForEach-Object { Write-Host ('    ' + $_) -ForegroundColor DarkGray }
     Write-Host ''
-    $open = Read-Host '  Abrir editor de variaveis do Windows? (s/N)'
+    $open = Read-Host '  Abrir editor de variaveis de ambiente do Windows? [s/N]'
     if ($open -eq 's' -or $open -eq 'S') {
         Start-Process rundll32.exe -ArgumentList 'sysdm.cpl,EditEnvironmentVariables'
     }
@@ -1986,48 +2001,78 @@ function global:path-edit {
 # ============================================================
 
 function global:dj-start {
-    $name = Read-Host 'Nome do projeto Django'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do projeto Django'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    Write-Host 'Criando projeto Django...' -ForegroundColor Cyan
-    django-admin startproject $name
-    Set-Location $name
-    Write-Host 'Criando estrutura de apps...' -ForegroundColor Cyan
-    New-Item -ItemType Directory -Path 'apps' -Force | Out-Null
-    New-Item -ItemType File -Path 'apps\__init__.py' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'static' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'templates' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'media' -Force | Out-Null
-    Write-Host ('Projeto Django [' + $name + '] criado com sucesso!') -ForegroundColor Green
+    
+    if (-not (Get-Command django-admin -ErrorAction SilentlyContinue)) {
+        Write-Host 'django-admin nao encontrado. Certifique-se de ativar o venv ou instalar o Django:' -ForegroundColor Yellow
+        Write-Host '  pip install django' -ForegroundColor White
+        return
+    }
+    
+    Write-Host "Criando projeto Django [$Name]..." -ForegroundColor Cyan
+    django-admin startproject $Name
+    if ($LASTEXITCODE -ne 0) { return }
+    
+    $projectDir = $Name
+    Write-Host 'Criando estrutura adicional (apps, static, templates, media)...' -ForegroundColor Cyan
+    New-Item -ItemType Directory -Path (Join-Path $projectDir 'apps') -Force | Out-Null
+    New-Item -ItemType File -Path (Join-Path $projectDir 'apps\__init__.py') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $projectDir 'static') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $projectDir 'templates') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $projectDir 'media') -Force | Out-Null
+    
+    Write-Host ''
+    Write-Host "Projeto Django [$Name] criado com sucesso!" -ForegroundColor Green
+    Write-Host "  Execute: cd $Name; python manage.py runserver" -ForegroundColor Yellow
+    Write-Host ''
 }
 
 function global:dj-app {
-    $name = Read-Host 'Nome do app Django'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not (Test-Path "manage.py")) {
+        Write-Host 'Erro: manage.py nao encontrado. Execute dentro da raiz do projeto Django.' -ForegroundColor Red
+        return
+    }
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do app Django'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    Write-Host 'Criando app Django...' -ForegroundColor Cyan
-    python manage.py startapp $name
-    Set-Location $name
-    New-Item -ItemType Directory -Path 'templates' -Force | Out-Null
-    New-Item -ItemType Directory -Path ($name + '\templates') -Force | Out-Null
-    New-Item -ItemType Directory -Path 'urls' -Force | Out-Null
-    New-Item -ItemType File -Path 'urls\__init__.py' -Force | Out-Null
-    Set-Location ..
-    Write-Host ('App Django [' + $name + '] criado com sucesso!') -ForegroundColor Green
+    
+    Write-Host "Criando app Django [$Name]..." -ForegroundColor Cyan
+    python manage.py startapp $Name
+    if ($LASTEXITCODE -ne 0) { return }
+    
+    # Criar estrutura correta: <app>/templates/<app>/
+    New-Item -ItemType Directory -Path "$Name\templates\$Name" -Force | Out-Null
+    New-Item -ItemType Directory -Path "$Name\urls" -Force | Out-Null
+    New-Item -ItemType File -Path "$Name\urls\__init__.py" -Force | Out-Null
+    
+    Write-Host "App Django [$Name] configurado com sucesso!" -ForegroundColor Green
+    Write-Host "  Nao esqueca de registrar '$Name' em INSTALLED_APPS no settings.py" -ForegroundColor Yellow
 }
 
 function global:flask-new {
-    $name = Read-Host 'Nome do projeto Flask'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do projeto Flask'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    New-Item -ItemType Directory -Path $name -Force | Out-Null
-    Set-Location $name
+    
+    New-Item -ItemType Directory -Path $Name -Force | Out-Null
+    
     $appTemplate = @"
 from flask import Flask, jsonify
 
@@ -2035,40 +2080,46 @@ app = Flask(__name__)
 
 @app.route('/')
 def index():
-    return jsonify({'message': 'Hello, Flask!'})
+    return jsonify({'message': 'Hello, Flask!', 'status': 'ok'})
 
 @app.route('/health')
 def health():
-    return jsonify({'status': 'ok'})
+    return jsonify({'status': 'healthy'})
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
 "@
-    $appTemplate | Out-File -FilePath 'app.py' -Encoding utf8
+    $appTemplate | Out-File -FilePath (Join-Path $Name 'app.py') -Encoding utf8
+    
     $reqTemplate = @"
-Flask==3.0.0
-python-dotenv==1.0.0
+Flask>=3.0.0
+python-dotenv>=1.0.0
 "@
-    $reqTemplate | Out-File -FilePath 'requirements.txt' -Encoding utf8
-    New-Item -ItemType Directory -Path 'templates' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'static' -Force | Out-Null
-    Write-Host ('Projeto Flask [' + $name + '] criado!') -ForegroundColor Green
-    Set-Location ..
+    $reqTemplate | Out-File -FilePath (Join-Path $Name 'requirements.txt') -Encoding utf8
+    
+    New-Item -ItemType Directory -Path (Join-Path $Name 'templates') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $Name 'static') -Force | Out-Null
+    
+    Write-Host "Projeto Flask [$Name] criado com sucesso!" -ForegroundColor Green
 }
 
 function global:fastapi-new {
-    $name = Read-Host 'Nome do projeto FastAPI'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do projeto FastAPI'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    New-Item -ItemType Directory -Path $name -Force | Out-Null
-    Set-Location $name
+    
+    New-Item -ItemType Directory -Path $Name -Force | Out-Null
+    
     $mainTemplate = @"
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title='My API', version='1.0.0')
+app = FastAPI(title='$Name', version='1.0.0')
 
 app.add_middleware(
     CORSMiddleware,
@@ -2080,45 +2131,65 @@ app.add_middleware(
 
 @app.get('/')
 async def root():
-    return {'message': 'Hello, FastAPI!'}
+    return {'message': 'Hello, FastAPI!', 'status': 'ok'}
 
 @app.get('/health')
 async def health():
-    return {'status': 'ok'}
+    return {'status': 'healthy'}
 "@
-    $mainTemplate | Out-File -FilePath 'main.py' -Encoding utf8
+    $mainTemplate | Out-File -FilePath (Join-Path $Name 'main.py') -Encoding utf8
+    
     $reqTemplate = @"
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-python-dotenv==1.0.0
-pydantic==2.5.0
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+python-dotenv>=1.0.0
+pydantic>=2.6.0
 "@
-    $reqTemplate | Out-File -FilePath 'requirements.txt' -Encoding utf8
-    New-Item -ItemType Directory -Path 'app' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'app\routers' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'app\models' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'app\schemas' -Force | Out-Null
-    New-Item -ItemType File -Path 'app\__init__.py' -Force | Out-Null
-    Write-Host ('Projeto FastAPI [' + $name + '] criado!') -ForegroundColor Green
-    Set-Location ..
+    $reqTemplate | Out-File -FilePath (Join-Path $Name 'requirements.txt') -Encoding utf8
+    
+    New-Item -ItemType Directory -Path (Join-Path $Name 'app\routers') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $Name 'app\models') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $Name 'app\schemas') -Force | Out-Null
+    New-Item -ItemType File -Path (Join-Path $Name 'app\__init__.py') -Force | Out-Null
+    
+    Write-Host "Projeto FastAPI [$Name] criado com sucesso!" -ForegroundColor Green
+    Write-Host "  Execute: cd $Name; uvicorn main:app --reload" -ForegroundColor Yellow
 }
 
 function global:api-test {
-    $url = Read-Host 'URL da API'
-    if (-not $url) {
+    param([string]$Url, [string]$Method = 'GET', [string]$Body)
+    if (-not $Url) {
+        $Url = Read-Host 'URL da API'
+    }
+    if (-not $Url) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    $method = Read-Host 'Metodo (GET/POST/PUT/DELETE) [GET]'
-    if (-not $method) { $method = 'GET' }
-    Write-Host ('Testando ' + $method + ' ' + $url + '...') -ForegroundColor Cyan
+    if (-not $Method) { $Method = 'GET' }
+    
+    Write-Host "Testando $Method $Url..." -ForegroundColor Cyan
     try {
-        $response = Invoke-WebRequest -Uri $url -Method $method -UseBasicParsing
-        Write-Host ('Status: ' + $response.StatusCode) -ForegroundColor Green
+        $params = @{
+            Uri = $Url
+            Method = $Method
+            UseBasicParsing = $true
+        }
+        if ($Body) {
+            $params['Body'] = $Body
+            $params['ContentType'] = 'application/json'
+        }
+        
+        $response = Invoke-WebRequest @params
+        Write-Host "Status: $($response.StatusCode) $($response.StatusDescription)" -ForegroundColor Green
         Write-Host 'Response:' -ForegroundColor White
-        $response.Content
+        try {
+            $json = $response.Content | ConvertFrom-Json
+            $json | ConvertTo-Json -Depth 10
+        } catch {
+            $response.Content
+        }
     } catch {
-        Write-Host ('Erro: ' + $_.Exception.Message) -ForegroundColor Red
+        Write-Host ("Erro: " + $_.Exception.Message) -ForegroundColor Red
     }
 }
 
@@ -2127,23 +2198,27 @@ function global:api-test {
 # ============================================================
 
 function global:jup {
-    Write-Host 'Iniciando Jupyter...' -ForegroundColor Cyan
     Enable-Venv | Out-Null
+    Write-Host 'Iniciando Jupyter...' -ForegroundColor Cyan
     if (Get-Command jupyter -ErrorAction SilentlyContinue) {
         jupyter notebook
     } else {
-        Write-Host 'Jupyter nao encontrado. Instalando...' -ForegroundColor Yellow
+        Write-Host 'Jupyter nao encontrado. Instalando no ambiente...' -ForegroundColor Yellow
         pip install jupyter
         jupyter notebook
     }
 }
 
 function global:nb-new {
-    $name = Read-Host 'Nome do notebook (sem .ipynb)'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do notebook (sem .ipynb)'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
+    $cleanName = $Name -replace '\.ipynb$', ''
     $nbTemplate = @"
 {
  "cells": [
@@ -2151,9 +2226,9 @@ function global:nb-new {
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "# $name\\n",
-    "\\n",
-    "Analise de dados"
+    "# $cleanName\n",
+    "\n",
+    "Analise exploratoria de dados"
    ]
   },
   {
@@ -2162,15 +2237,15 @@ function global:nb-new {
    "metadata": {},
    "outputs": [],
    "source": [
-    "import pandas as pd\\n",
-    "import numpy as np\\n",
-    "import matplotlib.pyplot as plt\\n",
-    "import seaborn as sns\\n",
-    "\\n",
-    "plt.style.use('seaborn-v0_8')\\n",
-    "pd.set_option('display.max_columns', None)\\n",
-    "pd.set_option('display.max_rows', 100)\\n",
-    "\\n",
+    "import pandas as pd\n",
+    "import numpy as np\n",
+    "import matplotlib.pyplot as plt\n",
+    "import seaborn as sns\n",
+    "\n",
+    "plt.style.use('seaborn-v0_8')\n",
+    "pd.set_option('display.max_columns', None)\n",
+    "pd.set_option('display.max_rows', 100)\n",
+    "\n",
     "%matplotlib inline"
    ]
   },
@@ -2180,8 +2255,8 @@ function global:nb-new {
    "metadata": {},
    "outputs": [],
    "source": [
-    "# Carregar dados\\n",
-    "# df = pd.read_csv('data.csv')\\n",
+    "# Carregar dados\n",
+    "# df = pd.read_csv('data.csv')\n",
     "# df.head()"
    ]
   }
@@ -2201,28 +2276,42 @@ function global:nb-new {
  "nbformat_minor": 4
 }
 "@
-    $nbTemplate | Out-File -FilePath ($name + '.ipynb') -Encoding utf8
-    Write-Host ('Notebook [' + $name + '.ipynb] criado!') -ForegroundColor Green
+    $nbTemplate | Out-File -FilePath "$cleanName.ipynb" -Encoding utf8
+    Write-Host "Notebook [$cleanName.ipynb] criado com sucesso!" -ForegroundColor Green
 }
 
 function global:csv-view {
-    $file = Read-Host 'Caminho do arquivo CSV'
-    if (-not $file -or -not (Test-Path $file)) {
+    param([string]$File, [int]$Rows = 10)
+    if (-not $File) {
+        $File = Read-Host 'Caminho do arquivo CSV'
+    }
+    if (-not $File -or -not (Test-Path $File)) {
         Write-Host 'Arquivo nao encontrado' -ForegroundColor Red
         return
     }
-    Write-Host ('Visualizando ' + $file + '...') -ForegroundColor Cyan
-    python -c "import pandas as pd; df = pd.read_csv('$file'); print(df.head(10).to_string())"
+    Write-Host "Visualizando $File ($Rows linhas)..." -ForegroundColor Cyan
+    
+    # Se pandas estiver disponivel, usa Python passando argumento seguro via sys.argv (imune a escape de barras no Windows)
+    $hasPython = Get-Command python -ErrorAction SilentlyContinue
+    if ($hasPython) {
+        python -c "import sys, pandas as pd; df = pd.read_csv(sys.argv[1]); print(df.head(int(sys.argv[2])).to_string())" (Resolve-Path $File).Path $Rows
+    } else {
+        # Fallback nativo do PowerShell
+        Import-Csv -Path $File | Select-Object -First $Rows | Format-Table -AutoSize
+    }
 }
 
 function global:data-check {
-    $file = Read-Host 'Caminho do arquivo CSV'
-    if (-not $file -or -not (Test-Path $file)) {
+    param([string]$File)
+    if (-not $File) {
+        $File = Read-Host 'Caminho do arquivo CSV'
+    }
+    if (-not $File -or -not (Test-Path $File)) {
         Write-Host 'Arquivo nao encontrado' -ForegroundColor Red
         return
     }
-    Write-Host ('Analisando ' + $file + '...') -ForegroundColor Cyan
-    python -c "import pandas as pd; df = pd.read_csv('$file'); print('Shape:', df.shape); print('\nDtypes:'); print(df.dtypes); print('\nNulls:'); print(df.isnull().sum()); print('\nDescribe:'); print(df.describe())"
+    Write-Host "Analisando $File..." -ForegroundColor Cyan
+    python -c "import sys, pandas as pd; df = pd.read_csv(sys.argv[1]); print('Shape:', df.shape); print('\nTipos de Colunas:\n', df.dtypes); print('\nValores Nulos:\n', df.isnull().sum()); print('\nEstatisticas Descritivas:\n', df.describe())" (Resolve-Path $File).Path
 }
 
 # ============================================================
@@ -2230,18 +2319,21 @@ function global:data-check {
 # ============================================================
 
 function global:script-new {
-    $name = Read-Host 'Nome do script (sem .py)'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do script (sem .py)'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
+    $cleanName = $Name -replace '\.py$', ''
     $scriptTemplate = @"
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 '''
-$name
-Descricao: 
-Autor: 
+$cleanName
+Descricao: Script de automacao
 Data: $(Get-Date -Format 'yyyy-MM-dd')
 '''
 
@@ -2251,71 +2343,102 @@ from pathlib import Path
 
 
 def main():
-    parser = argparse.ArgumentParser(description='$name')
+    parser = argparse.ArgumentParser(description='$cleanName')
     parser.add_argument('--input', '-i', help='Arquivo de entrada')
     parser.add_argument('--output', '-o', help='Arquivo de saida')
     args = parser.parse_args()
     
-    print('Iniciando $name...')
-    
+    print('Iniciando $cleanName...')
     # Seu codigo aqui
-    
-    print('Concluido!')
+    print('Concluido com sucesso!')
 
 
 if __name__ == '__main__':
     try:
         main()
     except KeyboardInterrupt:
-        print('\\nInterrompido pelo usuario')
+        print('\nInterrompido pelo usuario')
         sys.exit(1)
     except Exception as e:
         print(f'Erro: {e}')
         sys.exit(1)
 "@
-    $scriptTemplate | Out-File -FilePath ($name + '.py') -Encoding utf8
-    Write-Host ('Script [' + $name + '.py] criado!') -ForegroundColor Green
+    $scriptTemplate | Out-File -FilePath "$cleanName.py" -Encoding utf8
+    Write-Host "Script [$cleanName.py] criado com sucesso!" -ForegroundColor Green
 }
 
 function global:py-run {
-    $file = Read-Host 'Nome do script Python'
-    if (-not $file) {
+    param([string]$File, [string[]]$ScriptArgs)
+    if (-not $File) {
+        $File = Read-Host 'Nome do script Python'
+    }
+    if (-not $File) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    if (-not (Test-Path $file)) {
+    if (-not (Test-Path $File)) {
         Write-Host 'Arquivo nao encontrado' -ForegroundColor Red
         return
     }
-    Write-Host ('Executando ' + $file + '...') -ForegroundColor Cyan
+    Write-Host "Executando $File..." -ForegroundColor Cyan
     try {
-        python $file
+        if ($ScriptArgs) {
+            python $File @ScriptArgs
+        } else {
+            python $File
+        }
     } catch {
-        Write-Host ('Erro ao executar: ' + $_.Exception.Message) -ForegroundColor Red
+        Write-Host ("Erro ao executar: " + $_.Exception.Message) -ForegroundColor Red
     }
 }
 
 function global:py-lint {
-    Write-Host 'Executando linting...' -ForegroundColor Cyan
+    param([string]$Path = '.')
+    Write-Host "Executando linting em $Path..." -ForegroundColor Cyan
     Enable-Venv | Out-Null
+    
+    $linted = $false
+    
+    # 1. Ruff (ultra-rapido e moderno)
+    if (Get-Command ruff -ErrorAction SilentlyContinue) {
+        Write-Host 'Ruff (check & format):' -ForegroundColor Yellow
+        ruff check $Path
+        ruff format --check $Path
+        $linted = $true
+    }
+    
+    # 2. Flake8
     if (Get-Command flake8 -ErrorAction SilentlyContinue) {
         Write-Host 'flake8:' -ForegroundColor Yellow
-        flake8 . --max-line-length=120 --exclude=venv,.venv
+        flake8 $Path --max-line-length=120 --exclude=venv,.venv,env
+        $linted = $true
     }
+    
+    # 3. Black
     if (Get-Command black -ErrorAction SilentlyContinue) {
         Write-Host 'black (check):' -ForegroundColor Yellow
-        black --check . --exclude='(venv|\.venv)'
+        black --check $Path --exclude='(venv|\.venv|env)'
+        $linted = $true
     }
+    
+    # 4. isort
     if (Get-Command isort -ErrorAction SilentlyContinue) {
         Write-Host 'isort (check):' -ForegroundColor Yellow
-        isort --check-only . --skip venv --skip .venv
+        isort --check-only $Path --skip venv --skip .venv --skip env
+        $linted = $true
     }
-    if (-not (Get-Command flake8 -ErrorAction SilentlyContinue) -and 
-        -not (Get-Command black -ErrorAction SilentlyContinue) -and 
-        -not (Get-Command isort -ErrorAction SilentlyContinue)) {
-        Write-Host 'Nenhum linter encontrado. Instalando...' -ForegroundColor Yellow
-        pip install flake8 black isort
-        Write-Host 'Execute py-lint novamente' -ForegroundColor Green
+    
+    # 5. Mypy
+    if (Get-Command mypy -ErrorAction SilentlyContinue) {
+        Write-Host 'mypy (type checking):' -ForegroundColor Yellow
+        mypy $Path --ignore-missing-imports
+        $linted = $true
+    }
+    
+    if (-not $linted) {
+        Write-Host 'Nenhum linter encontrado. Instalando ruff (recomendado)...' -ForegroundColor Yellow
+        pip install ruff
+        Write-Host 'Ruff instalado! Execute py-lint novamente' -ForegroundColor Green
     }
 }
 
@@ -2324,29 +2447,62 @@ function global:py-lint {
 # ============================================================
 
 function global:ml-env {
-    Write-Host 'Criando ambiente de Machine Learning...' -ForegroundColor Cyan
-    if (Test-Path ".venv\Scripts\Activate.ps1") {
-        Write-Host 'Usando .venv existente...' -ForegroundColor Green
-        & ".\.venv\Scripts\Activate.ps1"
-    } elseif (Test-Path "venv\Scripts\Activate.ps1") {
-        Write-Host 'Usando venv existente...' -ForegroundColor Green
-        & ".\venv\Scripts\Activate.ps1"
-    } else {
-        Write-Host 'Criando novo venv...' -ForegroundColor Cyan
-        python -m venv venv
-        & ".\venv\Scripts\Activate.ps1"
+    param([string]$Preset)
+    Write-Host ''
+    Write-Host '  Configurador de Ambiente de Machine Learning' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
+    
+    Enable-Venv | Out-Null
+    if (-not (Get-VenvPath)) {
+        Write-Host 'Criando virtualenv (.venv)...' -ForegroundColor Cyan
+        pyvenv .venv
     }
-    Write-Host 'Instalando pacotes de ML...' -ForegroundColor Cyan
-    pip install numpy pandas scikit-learn matplotlib seaborn jupyter tensorflow keras torch torchvision
-    Write-Host 'Ambiente ML pronto!' -ForegroundColor Green
+    
+    if (-not $Preset) {
+        Write-Host '  Escolha o perfil de instalacao:' -ForegroundColor Yellow
+        Write-Host '  [1] Core ML (numpy, pandas, scikit-learn, matplotlib, seaborn, jupyter)' -ForegroundColor White
+        Write-Host '  [2] PyTorch + Core ML' -ForegroundColor White
+        Write-Host '  [3] TensorFlow + Core ML' -ForegroundColor White
+        Write-Host '  [4] Full (Todos os frameworks)' -ForegroundColor White
+        Write-Host ''
+        $Preset = Read-Host '  Opcao [1]'
+    }
+    
+    $coreLibs = "numpy pandas scikit-learn matplotlib seaborn jupyter"
+    
+    switch ($Preset) {
+        '2' {
+            Write-Host 'Instalando Core ML + PyTorch...' -ForegroundColor Cyan
+            pip install $coreLibs torch torchvision
+        }
+        '3' {
+            Write-Host 'Instalando Core ML + TensorFlow...' -ForegroundColor Cyan
+            pip install $coreLibs tensorflow
+        }
+        '4' {
+            Write-Host 'Instalando ambiente completo...' -ForegroundColor Cyan
+            pip install $coreLibs torch torchvision tensorflow
+        }
+        default {
+            Write-Host 'Instalando Core ML...' -ForegroundColor Cyan
+            pip install $coreLibs
+        }
+    }
+    
+    Write-Host 'Ambiente de Machine Learning configurado com sucesso!' -ForegroundColor Green
 }
 
 function global:ml-notebook {
-    $name = Read-Host 'Nome do notebook ML (sem .ipynb)'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome do notebook ML (sem .ipynb)'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
+    $cleanName = $Name -replace '\.ipynb$', ''
     $nbTemplate = @"
 {
  "cells": [
@@ -2354,9 +2510,9 @@ function global:ml-notebook {
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "# $name\\n",
-    "\\n",
-    "Projeto de Machine Learning"
+    "# $cleanName\n",
+    "\n",
+    "Pipeline de Machine Learning"
    ]
   },
   {
@@ -2365,17 +2521,17 @@ function global:ml-notebook {
    "metadata": {},
    "outputs": [],
    "source": [
-    "import numpy as np\\n",
-    "import pandas as pd\\n",
-    "import matplotlib.pyplot as plt\\n",
-    "import seaborn as sns\\n",
-    "from sklearn.model_selection import train_test_split, cross_val_score\\n",
-    "from sklearn.preprocessing import StandardScaler\\n",
-    "from sklearn.metrics import accuracy_score, classification_report, confusion_matrix\\n",
-    "\\n",
-    "plt.style.use('seaborn-v0_8')\\n",
-    "pd.set_option('display.max_columns', None)\\n",
-    "\\n",
+    "import numpy as np\n",
+    "import pandas as pd\n",
+    "import matplotlib.pyplot as plt\n",
+    "import seaborn as sns\n",
+    "from sklearn.model_selection import train_test_split, cross_val_score\n",
+    "from sklearn.preprocessing import StandardScaler\n",
+    "from sklearn.metrics import accuracy_score, classification_report, confusion_matrix\n",
+    "\n",
+    "plt.style.use('seaborn-v0_8')\n",
+    "pd.set_option('display.max_columns', None)\n",
+    "\n",
     "%matplotlib inline"
    ]
   },
@@ -2385,8 +2541,8 @@ function global:ml-notebook {
    "metadata": {},
    "outputs": [],
    "source": [
-    "# Carregar dados\\n",
-    "# df = pd.read_csv('data.csv')\\n",
+    "# Carregar dados\n",
+    "# df = pd.read_csv('data.csv')\n",
     "# df.head()"
    ]
   },
@@ -2396,9 +2552,9 @@ function global:ml-notebook {
    "metadata": {},
    "outputs": [],
    "source": [
-    "# Preprocessamento\\n",
-    "# X = df.drop('target', axis=1)\\n",
-    "# y = df['target']\\n",
+    "# Divisao de treino e teste\n",
+    "# X = df.drop('target', axis=1)\n",
+    "# y = df['target']\n",
     "# X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)"
    ]
   },
@@ -2408,20 +2564,11 @@ function global:ml-notebook {
    "metadata": {},
    "outputs": [],
    "source": [
-    "# Treinar modelo\\n",
-    "# from sklearn.ensemble import RandomForestClassifier\\n",
-    "# model = RandomForestClassifier()\\n",
-    "# model.fit(X_train, y_train)"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": null,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# Avaliar modelo\\n",
-    "# y_pred = model.predict(X_test)\\n",
+    "# Treinamento e Avaliacao\n",
+    "# from sklearn.ensemble import RandomForestClassifier\n",
+    "# model = RandomForestClassifier()\n",
+    "# model.fit(X_train, y_train)\n",
+    "# y_pred = model.predict(X_test)\n",
     "# print(classification_report(y_test, y_pred))"
    ]
   }
@@ -2441,8 +2588,8 @@ function global:ml-notebook {
  "nbformat_minor": 4
 }
 "@
-    $nbTemplate | Out-File -FilePath ($name + '.ipynb') -Encoding utf8
-    Write-Host ('Notebook ML [' + $name + '.ipynb] criado!') -ForegroundColor Green
+    $nbTemplate | Out-File -FilePath "$cleanName.ipynb" -Encoding utf8
+    Write-Host "Notebook ML [$cleanName.ipynb] criado com sucesso!" -ForegroundColor Green
 }
 
 # ============================================================
@@ -2450,60 +2597,118 @@ function global:ml-notebook {
 # ============================================================
 
 function global:req-gen {
+    Enable-Venv | Out-Null
+    if (-not (Get-VenvPath) -and -not $env:VIRTUAL_ENV) {
+        Write-Host 'Aviso: Nenhum virtualenv ativo. requirements.txt pode incluir pacotes globais.' -ForegroundColor Yellow
+    }
     Write-Host 'Gerando requirements.txt...' -ForegroundColor Cyan
     pip freeze > requirements.txt
-    Write-Host 'requirements.txt gerado!' -ForegroundColor Green
+    Write-Host 'requirements.txt gerado com sucesso!' -ForegroundColor Green
 }
 
 function global:req-freeze {
-    Write-Host 'Congelando dependencias...' -ForegroundColor Cyan
+    Enable-Venv | Out-Null
+    Write-Host 'Congelando dependencias estritas em requirements.txt...' -ForegroundColor Cyan
     pip freeze > requirements.txt
-    Write-Host 'Dependencias congeladas em requirements.txt' -ForegroundColor Green
+    Write-Host 'Dependencias congeladas com sucesso!' -ForegroundColor Green
 }
 
 function global:deploy-check {
-    Write-Host 'Verificando projeto para deploy...' -ForegroundColor Cyan
+    Write-Host ''
+    Write-Host '  Auditoria de Projeto para Deploy' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
+    Write-Host ''
     $issues = @()
+    $warnings = @()
     
+    # 1. Checagem do .env
     if (-not (Test-Path '.env')) {
-        $issues += 'Arquivo .env nao encontrado'
+        $warnings += 'Arquivo .env nao encontrado (necessario configurar variaveis no servidor)'
+    } else {
+        # Verificar se .env esta no .gitignore
+        if (Test-Path '.gitignore') {
+            $gi = Get-Content '.gitignore' -Raw
+            if ($gi -notmatch '(^|\n)\s*\.env(\s|$|\*)') {
+                $issues += 'PERIGO: O arquivo .env NAO esta listado no .gitignore! Risco de vazamento de credenciais.'
+            }
+        } else {
+            $issues += 'PERIGO: Nenhum .gitignore encontrado no projeto.'
+        }
+        
+        # Verificar flag de DEBUG
+        $debugVal = Get-EnvVar "APP_DEBUG"
+        if ($debugVal -eq 'true' -or $debugVal -eq '1') {
+            $warnings += 'APP_DEBUG esta definido como true no .env'
+        }
     }
     
+    # 2. Checagem de Django
     if (Test-Path 'manage.py') {
         $migrations = python manage.py showmigrations 2>&1
         if ($migrations -match '\[ \]') {
-            $issues += 'Migrations pendentes'
+            $issues += 'Existem migrations do Django pendentes de aplicacao.'
         }
     }
     
-    if (-not (Test-Path 'requirements.txt')) {
-        $issues += 'requirements.txt nao encontrado'
+    # 3. Checagem de Dependencias
+    if (-not (Test-Path 'requirements.txt') -and -not (Test-Path 'package.json') -and -not (Test-Path 'pyproject.toml')) {
+        $issues += 'Nenhum manifesto de dependencias (requirements.txt, package.json, etc.) encontrado.'
     }
     
-    if (-not (Test-Path '.gitignore')) {
-        $issues += '.gitignore nao encontrado'
+    # 4. Checagem Git
+    if (Test-GitRepo) {
+        $uncommitted = git status --porcelain 2>$null
+        if ($uncommitted) {
+            $warnings += 'Existem arquivos modificados/nao commitados no Git.'
+        }
     }
     
-    if ($issues.Count -eq 0) {
-        Write-Host 'Projeto pronto para deploy!' -ForegroundColor Green
+    # Relatorio
+    if ($issues.Count -eq 0 -and $warnings.Count -eq 0) {
+        Write-Host '  [OK] Projeto 100% pronto para deploy!' -ForegroundColor Green
     } else {
-        Write-Host 'Problemas encontrados:' -ForegroundColor Red
-        foreach ($issue in $issues) {
-            Write-Host ('  - ' + $issue) -ForegroundColor Yellow
+        if ($issues.Count -gt 0) {
+            Write-Host '  [ERROS CRITICOS]:' -ForegroundColor Red
+            foreach ($iss in $issues) {
+                Write-Host ('    - ' + $iss) -ForegroundColor Red
+            }
+        }
+        if ($warnings.Count -gt 0) {
+            Write-Host '  [AVISOS]:' -ForegroundColor Yellow
+            foreach ($w in $warnings) {
+                Write-Host ('    - ' + $w) -ForegroundColor Yellow
+            }
         }
     }
+    Write-Host ''
 }
 
 function global:gh-init {
+    param([string]$RemoteUrl)
     Write-Host 'Inicializando repositorio Git...' -ForegroundColor Cyan
-    git init
-    git add .
-    git commit -m 'Initial commit'
-    Write-Host 'Repositorio Git inicializado!' -ForegroundColor Green
-    $remote = Read-Host 'URL do repositorio remoto (Enter para pular)'
-    if ($remote) {
-        git remote add origin $remote
-        Write-Host 'Remote adicionado: ' + $remote -ForegroundColor Green
+    if (-not (Test-GitRepo)) {
+        git init
+        git branch -M main 2>$null
+    }
+    
+    if (Get-Command gh -ErrorAction SilentlyContinue) {
+        Write-Host 'GitHub CLI (gh) detectado!' -ForegroundColor Green
+        $createGh = Read-Host 'Deseja criar repositorio remoto no GitHub via gh? [s/N]'
+        if ($createGh -eq 's' -or $createGh -eq 'S') {
+            gh repo create
+            return
+        }
+    }
+    
+    if (-not $RemoteUrl) {
+        $RemoteUrl = Read-Host 'URL do repositorio remoto origin (Enter para pular)'
+    }
+    if ($RemoteUrl) {
+        git remote add origin $RemoteUrl 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            git remote set-url origin $RemoteUrl
+        }
+        Write-Host "Remote origin definido para: $RemoteUrl" -ForegroundColor Green
     }
 }
 
@@ -2512,138 +2717,210 @@ function global:gh-init {
 # ============================================================
 
 function global:study-new {
-    $name = Read-Host 'Nome da pasta de estudo'
-    if (-not $name) {
+    param([string]$Name)
+    if (-not $Name) {
+        $Name = Read-Host 'Nome da pasta de estudo'
+    }
+    if (-not $Name) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    New-Item -ItemType Directory -Path $name -Force | Out-Null
-    Set-Location $name
-    New-Item -ItemType Directory -Path 'notebooks' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'data' -Force | Out-Null
-    New-Item -ItemType Directory -Path 'scripts' -Force | Out-Null
+    
+    New-Item -ItemType Directory -Path (Join-Path $Name 'notebooks') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $Name 'data') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $Name 'scripts') -Force | Out-Null
+    
     $readmeTemplate = @"
-# $name
+# $Name
 
 ## Descricao
-Projeto de estudo sobre: 
+Projeto de estudo sobre: $Name
 
 ## Objetivos
-- [ ] Objetivo 1
-- [ ] Objetivo 2
+- [ ] Conceitos Fundamentais
+- [ ] Exercicios Praticos
+- [ ] Mini-projeto
 
 ## Recursos
-- [Documentacao Python](https://docs.python.org/3/)
-- [Real Python](https://realpython.com/)
-
-## Notas
-Adicione suas notas aqui
+- [Documentacao Oficial](https://docs.python.org/3/)
 "@
-    $readmeTemplate | Out-File -FilePath 'README.md' -Encoding utf8
-    Write-Host ('Pasta de estudo [' + $name + '] criada!') -ForegroundColor Green
-    Set-Location ..
+    $readmeTemplate | Out-File -FilePath (Join-Path $Name 'README.md') -Encoding utf8
+    Write-Host "Pasta de estudo [$Name] criada com sucesso!" -ForegroundColor Green
 }
 
 function global:py-version {
     Write-Host ''
-    Write-Host '  Informacoes Python' -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 40)) -ForegroundColor DarkGray
+    Write-Host '  Informacoes do Ambiente Python' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
     Write-Host ''
-    Write-Host '  Versao Python:' -ForegroundColor White -NoNewline
+    
+    $activeVenv = Get-VenvPath
+    if ($activeVenv) {
+        Write-Host "  Virtualenv Ativo: $activeVenv" -ForegroundColor Green
+    } else {
+        Write-Host '  Virtualenv:      Nenhum (usando ambiente global)' -ForegroundColor Yellow
+    }
+    
+    Write-Host '  Versao Python:   ' -ForegroundColor White -NoNewline
     python --version
-    Write-Host '  Versao pip:' -ForegroundColor White -NoNewline
+    Write-Host '  Versao Pip:      ' -ForegroundColor White -NoNewline
     pip --version
     Write-Host ''
-    Write-Host '  Pacotes instalados:' -ForegroundColor White
-    pip list --format=columns | Select-Object -First 20
-    Write-Host '  ... [use pip list para ver todos]' -ForegroundColor DarkGray
+    Write-Host '  Pacotes instalados (primeiros 15):' -ForegroundColor Cyan
+    pip list | Select-Object -First 17
     Write-Host ''
 }
 
 function global:py-upgrade {
-    Write-Host 'Atualizando pip...' -ForegroundColor Cyan
+    Write-Host 'Atualizando pip, setuptools e wheel...' -ForegroundColor Cyan
     Enable-Venv | Out-Null
-    python -m pip install --upgrade pip
-    Write-Host 'Atualizando pacotes comuns...' -ForegroundColor Cyan
-    pip install --upgrade setuptools wheel
-    Write-Host 'Pacotes atualizados!' -ForegroundColor Green
+    python -m pip install --upgrade pip setuptools wheel
+    Write-Host 'Pacotes base atualizados com sucesso!' -ForegroundColor Green
 }
 
 function global:doc-search {
-    $term = Read-Host 'Termo para buscar na documentacao'
-    if (-not $term) {
+    param([string]$Term)
+    if (-not $Term) {
+        $Term = Read-Host 'Termo para buscar na documentacao Python'
+    }
+    if (-not $Term) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    Write-Host ('Buscando: ' + $term) -ForegroundColor Cyan
-    python -c "import pydoc; pydoc.help('$term')"
+    Write-Host "Buscando documentacao para: $Term..." -ForegroundColor Cyan
+    python -c "import sys, pydoc; pydoc.help(sys.argv[1])" $Term
 }
 
 # ============================================================
-#  UTILITARIOS
+#  UTILITARIOS (NATIVOS E RAPIDOS)
 # ============================================================
 
 function global:py-calc {
-    $expr = Read-Host 'Expressao Python'
-    if (-not $expr) {
+    param([string]$Expr)
+    if (-not $Expr) {
+        $Expr = Read-Host 'Expressao matematica (ex: 2**10 + 24 ou 50 * 3.5)'
+    }
+    if (-not $Expr) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
+    
+    $hasPython = Get-Command python -ErrorAction SilentlyContinue
+    if ($hasPython) {
+        try {
+            $pyRes = python -c "import sys, math; from math import *; print(eval(sys.argv[1]))" $Expr
+            Write-Host "Resultado: $pyRes" -ForegroundColor Green
+            return
+        } catch {}
+    }
+    
     try {
-        $result = python -c "print($expr)"
-        Write-Host ('Resultado: ' + $result) -ForegroundColor Green
+        $cleanExpr = $Expr -replace '\*\*', '^'
+        $dt = New-Object System.Data.DataTable
+        $result = $dt.Compute($cleanExpr, "")
+        Write-Host "Resultado: $result" -ForegroundColor Green
     } catch {
         Write-Host 'Expressao invalida' -ForegroundColor Red
     }
 }
 
 function global:py-json {
-    $input = Read-Host 'JSON (ou caminho do arquivo)'
-    if (-not $input) {
+    param([string]$InputOrFile)
+    if (-not $InputOrFile) {
+        $InputOrFile = Read-Host 'JSON ou caminho do arquivo .json'
+    }
+    if (-not $InputOrFile) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
-    if (Test-Path $input) {
-        Write-Host 'Formatando arquivo...' -ForegroundColor Cyan
-        python -c "import json; print(json.dumps(json.load(open('$input')), indent=2, ensure_ascii=False))"
-    } else {
-        Write-Host 'Formatando JSON...' -ForegroundColor Cyan
-        python -c "import json; print(json.dumps(json.loads('$input'), indent=2, ensure_ascii=False))"
+    try {
+        if (Test-Path $InputOrFile) {
+            $content = Get-Content $InputOrFile -Raw
+            $obj = $content | ConvertFrom-Json
+            $obj | ConvertTo-Json -Depth 20
+        } else {
+            $obj = $InputOrFile | ConvertFrom-Json
+            $obj | ConvertTo-Json -Depth 20
+        }
+    } catch {
+        Write-Host ("Erro ao formatar JSON: " + $_.Exception.Message) -ForegroundColor Red
     }
 }
 
 function global:py-encode {
-    Write-Host ''
-    Write-Host '  Opcoes de codificacao:' -ForegroundColor Cyan
-    Write-Host '  [1] Base64 encode' -ForegroundColor White
-    Write-Host '  [2] Base64 decode' -ForegroundColor White
-    Write-Host '  [3] URL encode' -ForegroundColor White
-    Write-Host '  [4] URL decode' -ForegroundColor White
-    Write-Host ''
-    $choice = Read-Host '  Escolha'
-    $text = Read-Host '  Texto'
+    param([string]$Text, [string]$Type)
+    if (-not $Text) {
+        Write-Host ''
+        Write-Host '  Opcoes de codificacao:' -ForegroundColor Cyan
+        Write-Host '  [1] Base64 Encode' -ForegroundColor White
+        Write-Host '  [2] Base64 Decode' -ForegroundColor White
+        Write-Host '  [3] URL Encode' -ForegroundColor White
+        Write-Host '  [4] URL Decode' -ForegroundColor White
+        Write-Host ''
+        $Type = Read-Host '  Escolha [1]'
+        $Text = Read-Host '  Texto'
+    }
+    if (-not $Text) {
+        Write-Host 'Cancelado' -ForegroundColor Yellow
+        return
+    }
     
-    switch ($choice) {
-        '1' { python -c "import base64; print(base64.b64encode('$text'.encode()).decode())" }
-        '2' { python -c "import base64; print(base64.b64decode('$text').decode())" }
-        '3' { python -c "from urllib.parse import quote; print(quote('$text'))" }
-        '4' { python -c "from urllib.parse import unquote; print(unquote('$text'))" }
-        default { Write-Host 'Opcao invalida' -ForegroundColor Red }
+    try {
+        switch ($Type) {
+            '2' {
+                $bytes = [System.Convert]::FromBase64String($Text)
+                $decoded = [System.Text.Encoding]::UTF8.GetString($bytes)
+                Write-Host "Decodificado (Base64): $decoded" -ForegroundColor Green
+            }
+            '3' {
+                $encoded = [System.Uri]::EscapeDataString($Text)
+                Write-Host "Codificado (URL): $encoded" -ForegroundColor Green
+            }
+            '4' {
+                $decoded = [System.Uri]::UnescapeDataString($Text)
+                Write-Host "Decodificado (URL): $decoded" -ForegroundColor Green
+            }
+            default {
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($Text)
+                $encoded = [System.Convert]::ToBase64String($bytes)
+                Write-Host "Codificado (Base64): $encoded" -ForegroundColor Green
+            }
+        }
+    } catch {
+        Write-Host ("Erro ao processar: " + $_.Exception.Message) -ForegroundColor Red
     }
 }
 
 function global:py-hash {
-    $input = Read-Host 'Texto ou caminho do arquivo'
-    if (-not $input) {
+    param([string]$InputOrFile, [string]$Algorithm = 'SHA256')
+    if (-not $InputOrFile) {
+        $InputOrFile = Read-Host 'Texto ou caminho do arquivo'
+    }
+    if (-not $InputOrFile) {
         Write-Host 'Cancelado' -ForegroundColor Yellow
         return
     }
+    
     Write-Host ''
     Write-Host '  Hashes:' -ForegroundColor Cyan
-    if (Test-Path $input) {
-        python -c "import hashlib; data = open('$input', 'rb').read(); print('MD5:    ', hashlib.md5(data).hexdigest()); print('SHA256: ', hashlib.sha256(data).hexdigest())"
+    if (Test-Path $InputOrFile) {
+        $sha256 = (Get-FileHash -Path $InputOrFile -Algorithm SHA256).Hash
+        $md5 = (Get-FileHash -Path $InputOrFile -Algorithm MD5).Hash
+        Write-Host "  Arquivo: $InputOrFile" -ForegroundColor White
+        Write-Host "  MD5:     $md5" -ForegroundColor Green
+        Write-Host "  SHA256:  $sha256" -ForegroundColor Green
     } else {
-        python -c "import hashlib; data = '$input'.encode(); print('MD5:    ', hashlib.md5(data).hexdigest()); print('SHA256: ', hashlib.sha256(data).hexdigest())"
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($InputOrFile)
+        
+        $md5Obj = [System.Security.Cryptography.MD5]::Create()
+        $md5Hash = [System.BitConverter]::ToString($md5Obj.ComputeHash($bytes)) -replace '-'
+        
+        $sha256Obj = [System.Security.Cryptography.SHA256]::Create()
+        $sha256Hash = [System.BitConverter]::ToString($sha256Obj.ComputeHash($bytes)) -replace '-'
+        
+        Write-Host "  Texto:   $InputOrFile" -ForegroundColor White
+        Write-Host "  MD5:     $md5Hash" -ForegroundColor Green
+        Write-Host "  SHA256:  $sha256Hash" -ForegroundColor Green
     }
     Write-Host ''
 }
