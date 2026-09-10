@@ -289,7 +289,10 @@ deploy-check() {
 gh-init() {
     local url=${1:-}
     _ds_git_repo || ginit || return
-    if [[ -n $url ]]; then git remote get-url origin >/dev/null 2>&1 && git remote set-url origin "$url" || git remote add origin "$url"
+    if [[ -n $url ]]; then
+        if git remote get-url origin >/dev/null 2>&1; then git remote set-url origin "$url"
+        else git remote add origin "$url"
+        fi
     elif _ds_has gh; then gh repo create --source=. --remote=origin
     else _ds_error 'informe a URL ou instale GitHub CLI (gh).'
     fi

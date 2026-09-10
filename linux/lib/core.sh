@@ -350,6 +350,7 @@ env-check() {
     if [[ ! -f $example ]]; then printf '%sProblema:%s referencia ausente: %s\n' "$_DS_RED" "$_DS_RESET" "$example"; ((issues++))
     else _ds_env_load "$example" example_keys example_placeholders example_duplicates
     fi
+    : "${example_placeholders[*]}"
     if [[ -f $file && -f $example ]]; then
         for key in "${example_keys[@]}"; do [[ " ${env_keys[*]} " == *" $key "* ]] || missing+=("$key"); done
         for key in "${env_keys[@]}"; do [[ " ${example_keys[*]} " == *" $key "* ]] || extra+=("$key"); done
@@ -358,6 +359,7 @@ env-check() {
     if ((${#extra[@]})); then ((strict ? issues++ : warnings++)); fi
     if ((${#env_placeholders[@]})); then ((strict ? issues++ : warnings++)); fi
     if ((${#env_duplicates[@]})); then ((strict ? issues++ : warnings++)); fi
+    if ((${#example_duplicates[@]})); then ((strict ? issues++ : warnings++)); fi
 
     if _ds_has git && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         while IFS= read -r key; do
@@ -484,6 +486,10 @@ devhelp() {
         ops) printf '%s\n' 'req-gen req-freeze deploy-check gh-init' ;;
         study) printf '%s\n' 'study-new py-version py-upgrade doc-search' ;;
         tools) printf '%s\n' 'py-calc py-json py-encode py-hash' ;;
-        *) declare -F "$topic" >/dev/null && type "$topic" || _ds_error "ajuda nao encontrada: $topic" ;;
+        *)
+            if declare -F "$topic" >/dev/null; then type "$topic"
+            else _ds_error "ajuda nao encontrada: $topic"
+            fi
+            ;;
     esac
 }

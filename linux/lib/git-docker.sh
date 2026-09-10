@@ -110,7 +110,6 @@ dexec() {
 }
 
 dclean() {
-    _ds_require docker || return
     local force=0 dry_run=0 argument
     for argument in "$@"; do
         case $argument in --force) force=1 ;; --dry-run) dry_run=1 ;; *) _ds_error "opcao desconhecida: $argument"; return ;; esac
@@ -119,6 +118,7 @@ dclean() {
         printf '%s\n' 'docker container prune -f' 'docker image prune -f' 'docker volume prune -f'
         return 0
     fi
+    _ds_require docker || return
     ((force)) || _ds_confirm 'Limpar containers parados, imagens sem uso e volumes orfaos?' || return 1
     docker container prune -f && docker image prune -f && docker volume prune -f
 }
@@ -152,6 +152,8 @@ CMD ["${node_manager}", "run", "${node_script}"]
 EOF
             ;;
         django|python)
+            local docker_command='CMD ["python", "main.py"]'
+            if [[ $project_type == django ]]; then docker_command="CMD [\"python\", \"manage.py\", \"runserver\", \"0.0.0.0:${port}\"]"; fi
             cat >Dockerfile <<EOF
 FROM python:3.13-slim
 WORKDIR /app
@@ -159,7 +161,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY . .
 RUN pip install --no-cache-dir uv && if [ -f uv.lock ]; then uv sync --frozen; elif [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; elif [ -f pyproject.toml ]; then uv sync; fi
 EXPOSE ${port}
-CMD ["python", "$( [[ $project_type == django ]] && printf manage.py || printf main.py )"$( [[ $project_type == django ]] && printf ', "runserver", "0.0.0.0:'"$port"'"' )]
+${docker_command}
 EOF
             ;;
         *) _ds_error 'dinit suporta projetos Node.js e Python.'; return ;;
