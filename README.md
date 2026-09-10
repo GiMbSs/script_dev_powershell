@@ -1,6 +1,6 @@
 # DevShortcuts v2.2
 
-**61 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
+**62 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
 
 Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e utilitários do sistema.
 
@@ -103,7 +103,7 @@ Gerenciamento seguro de variáveis de ambiente.
 
 ---
 
-### Dev (5 atalhos)
+### Dev (6 atalhos)
 Servidores locais, pacotes e gerenciamento de processos.
 
 - `serve [porta]` - Inicia servidor de desenvolvimento com detecção automática de framework (Django, FastAPI, Flask, Node.js, HTML) na porta desejada (padrão: `8000`).
@@ -113,6 +113,7 @@ Servidores locais, pacotes e gerenciamento de processos.
 - `port [porta] [-Kill]` - Inspeciona listeners na porta TCP, validando o intervalo `1..65535`:
   - Exibe **Nome do Processo** (`node.exe`, `python.exe`, `postgres.exe`, etc.), PID, Estado e Caminho do executável.
   - Oferece opção interativa ou flag `-Kill` para encerrar o processo travado na porta.
+- `dev-doctor [-PassThru]` - Diagnostica PowerShell, Git, Docker, Python, Node.js, uv, repositório Git, virtualenv, PATH e permissão de escrita; pode retornar resultado estruturado para automação.
 
 ---
 

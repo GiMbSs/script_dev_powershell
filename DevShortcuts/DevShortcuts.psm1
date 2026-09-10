@@ -133,6 +133,76 @@ function Invoke-DevExternal {
     }
 }
 
+function Test-DevCommand {
+    param(
+        [Parameter(Mandatory)] [string]$Name,
+        [object[]]$VersionArguments = @('--version'),
+        [string]$DisplayName = $Name
+    )
+
+    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+        return [pscustomobject]@{
+            Name = $DisplayName
+            Status = 'WARN'
+            Detail = 'Nao encontrado no PATH'
+        }
+    }
+
+    try {
+        $output = @(& $Name @VersionArguments 2>&1)
+        if ($LASTEXITCODE -ne 0) {
+            return [pscustomobject]@{
+                Name = $DisplayName
+                Status = 'WARN'
+                Detail = "Disponivel, mas a verificacao retornou codigo $LASTEXITCODE"
+            }
+        }
+        $detail = (($output | Select-Object -First 1) -as [string]).Trim()
+        if (-not $detail) { $detail = 'Disponivel' }
+        return [pscustomobject]@{ Name = $DisplayName; Status = 'OK'; Detail = $detail }
+    } catch {
+        return [pscustomobject]@{ Name = $DisplayName; Status = 'WARN'; Detail = $_.Exception.Message }
+    }
+}
+
+function Test-CurrentDirectoryWritable {
+    $probePath = Join-Path (Get-Location) ('.devshortcuts-write-' + [guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+        [IO.File]::WriteAllText($probePath, '')
+        return $true
+    } catch {
+        return $false
+    } finally {
+        if (Test-Path -LiteralPath $probePath -PathType Leaf) {
+            Remove-Item -LiteralPath $probePath -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Get-DevPathDiagnostic {
+    $entries = @($env:PATH -split [regex]::Escape([IO.Path]::PathSeparator) | Where-Object { $_ })
+    $missing = @($entries | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Container) })
+    $duplicates = @($entries | Group-Object { $_.TrimEnd('\', '/').ToLowerInvariant() } | Where-Object Count -gt 1)
+    $status = if ($missing.Count -or $duplicates.Count) { 'WARN' } else { 'OK' }
+    $detail = "{0} entradas; {1} inexistentes; {2} duplicadas" -f $entries.Count, $missing.Count, $duplicates.Count
+    return [pscustomobject]@{ Name = 'PATH'; Status = $status; Detail = $detail }
+}
+
+function Get-DevVenvDiagnostic {
+    if ($env:VIRTUAL_ENV) {
+        $exists = Test-Path -LiteralPath $env:VIRTUAL_ENV -PathType Container
+        $status = if ($exists) { 'OK' } else { 'WARN' }
+        $detail = if ($exists) { "Ativo: $env:VIRTUAL_ENV" } else { "VIRTUAL_ENV aponta para caminho inexistente: $env:VIRTUAL_ENV" }
+        return [pscustomobject]@{ Name = 'Virtualenv'; Status = $status; Detail = $detail }
+    }
+
+    $venvPath = Get-VenvPath
+    if ($venvPath) {
+        return [pscustomobject]@{ Name = 'Virtualenv'; Status = 'WARN'; Detail = "Encontrado em $venvPath, mas nao esta ativo" }
+    }
+    return [pscustomobject]@{ Name = 'Virtualenv'; Status = 'WARN'; Detail = 'Nenhum ambiente virtual detectado' }
+}
+
 # ============================================================
 #  AJUDA
 # ============================================================
@@ -184,6 +254,7 @@ function Show-DevHelp {
             'deploy-check' { Show-DeployCheckHelp }
             'serve' { Show-ServeHelp }
             'deps' { Show-DepsHelp }
+            'dev-doctor' { Show-DevDoctorHelp }
             default {
                 Write-Host ''
                 Write-Host ('  [' + $Group + '] nao encontrado') -ForegroundColor Red
@@ -212,7 +283,7 @@ function Show-DevHelp {
     Write-Host '  ' -NoNewline; Write-Host 'git          11        ' -ForegroundColor Green -NoNewline; Write-Host 'Comandos Git inteligentes [status, commit, push...]'
     Write-Host '  ' -NoNewline; Write-Host 'docker       10        ' -ForegroundColor Green -NoNewline; Write-Host 'Gerenciar containers, compose e templates'
     Write-Host '  ' -NoNewline; Write-Host 'env          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Arquivos .env e mascaramento seguro de variaveis'
-    Write-Host '  ' -NoNewline; Write-Host 'dev          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, dependencias, portas e servidores'
+    Write-Host '  ' -NoNewline; Write-Host 'dev          6         ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, dependencias, portas, servidores e diagnostico'
     Write-Host '  ' -NoNewline; Write-Host 'sys          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Utilidades do sistema [IP, DNS, CPU, PATH]'
     Write-Host '  ' -NoNewline; Write-Host 'web          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Django, Flask, FastAPI e testes HTTP'
     Write-Host '  ' -NoNewline; Write-Host 'data         4         ' -ForegroundColor Green -NoNewline; Write-Host 'Jupyter, CSV nativo/pandas, inspecao de dados'
@@ -291,6 +362,7 @@ function Show-DevHelpGroup {
     Write-Host '  ' -NoNewline; Write-Host 'mkproj [nome] [-Docker]' -ForegroundColor Green -NoNewline; Write-Host 'Cria estrutura completa de projeto'
     Write-Host '  ' -NoNewline; Write-Host 'pyvenv [nome]         ' -ForegroundColor Green -NoNewline; Write-Host 'Cria e ativa virtualenv (.venv/venv)'
     Write-Host '  ' -NoNewline; Write-Host 'port [porta] [-Kill]  ' -ForegroundColor Green -NoNewline; Write-Host 'Inspeciona porta (mostra processo e opcao de matar)'
+    Write-Host '  ' -NoNewline; Write-Host 'dev-doctor [-PassThru]' -ForegroundColor Green -NoNewline; Write-Host 'Diagnostica ferramentas, PATH, venv e permissoes'
     Write-Host ''
 }
 
@@ -699,6 +771,18 @@ function Show-DepsHelp {
     Write-Host ''
     Write-Host '  Uso: ' -NoNewline -ForegroundColor White
     Write-Host 'deps' -ForegroundColor Green
+    Write-Host ''
+}
+
+function Show-DevDoctorHelp {
+    Write-Host ''
+    Write-Host '  dev-doctor - Diagnostico do Ambiente de Desenvolvimento' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 58)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'dev-doctor [-PassThru]' -ForegroundColor Green
+    Write-Host '  Verifica PowerShell, Git, Docker, Python, Node, uv, PATH, venv e escrita.'
+    Write-Host '  -PassThru retorna um objeto estruturado para automacao.' -ForegroundColor DarkGray
     Write-Host ''
 }
 
@@ -3169,6 +3253,73 @@ function py-hash {
 #  ALIAS PRINCIPAL
 # ============================================================
 
+function dev-doctor {
+    [CmdletBinding()]
+    param([switch]$PassThru)
+
+    $checks = [System.Collections.Generic.List[object]]::new()
+    $powerShellStatus = if ($PSVersionTable.PSVersion -ge [version]'5.1') { 'OK' } else { 'FAIL' }
+    $checks.Add([pscustomobject]@{
+            Name = 'PowerShell'
+            Status = $powerShellStatus
+            Detail = $PSVersionTable.PSVersion.ToString()
+        })
+
+    $checks.Add((Test-DevCommand -Name 'git' -VersionArguments @('--version') -DisplayName 'Git'))
+    $dockerCheck = Test-DevCommand -Name 'docker' -VersionArguments @('--version') -DisplayName 'Docker CLI'
+    $checks.Add($dockerCheck)
+    if ($dockerCheck.Status -eq 'OK') {
+        try {
+            $dockerInfo = @(& docker info --format '{{.ServerVersion}}' 2>&1)
+            if ($LASTEXITCODE -eq 0) {
+                $checks.Add([pscustomobject]@{ Name = 'Docker daemon'; Status = 'OK'; Detail = "Servidor $($dockerInfo[0])" })
+            } else {
+                $checks.Add([pscustomobject]@{ Name = 'Docker daemon'; Status = 'WARN'; Detail = 'Indisponivel ou sem permissao' })
+            }
+        } catch {
+            $checks.Add([pscustomobject]@{ Name = 'Docker daemon'; Status = 'WARN'; Detail = 'Indisponivel ou sem permissao' })
+        }
+    }
+    $checks.Add((Test-DevCommand -Name 'python' -VersionArguments @('--version') -DisplayName 'Python'))
+    $checks.Add((Test-DevCommand -Name 'node' -VersionArguments @('--version') -DisplayName 'Node.js'))
+    $checks.Add((Test-DevCommand -Name 'uv' -VersionArguments @('--version') -DisplayName 'uv'))
+
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        if (Test-GitRepo) {
+            $branch = Get-CurrentBranch
+            if (-not $branch) { $branch = 'HEAD destacado' }
+            $checks.Add([pscustomobject]@{ Name = 'Repositorio Git'; Status = 'OK'; Detail = "Repositorio valido ($branch)" })
+        } else {
+            $checks.Add([pscustomobject]@{ Name = 'Repositorio Git'; Status = 'WARN'; Detail = 'Diretorio atual nao pertence a um repositorio' })
+        }
+    }
+
+    $checks.Add((Get-DevVenvDiagnostic))
+    $checks.Add((Get-DevPathDiagnostic))
+    $writable = Test-CurrentDirectoryWritable
+    $checks.Add([pscustomobject]@{
+            Name = 'Permissao de escrita'
+            Status = $(if ($writable) { 'OK' } else { 'FAIL' })
+            Detail = $(if ($writable) { "Diretorio gravavel: $(Get-Location)" } else { "Sem permissao de escrita: $(Get-Location)" })
+        })
+
+    $result = [pscustomobject]@{
+        IsHealthy = @($checks | Where-Object Status -eq 'FAIL').Count -eq 0
+        Checks = @($checks)
+        WarningCount = @($checks | Where-Object Status -eq 'WARN').Count
+        FailureCount = @($checks | Where-Object Status -eq 'FAIL').Count
+    }
+
+    Write-Host ''
+    Write-Host '  Diagnostico do ambiente' -ForegroundColor Cyan
+    $checks | Format-Table Name, Status, Detail -AutoSize | Out-Host
+    $summaryColor = if ($result.IsHealthy) { 'Green' } else { 'Red' }
+    Write-Host ("  Resultado: {0} falhas, {1} avisos" -f $result.FailureCount, $result.WarningCount) -ForegroundColor $summaryColor
+    Write-Host ''
+
+    if ($PassThru) { return $result }
+}
+
 function devhelp {
     param([string]$Group)
     Show-DevHelp -Group $Group
@@ -3179,7 +3330,7 @@ $publicFunctions = @(
     'gs', 'ga', 'gcom', 'gpush', 'gpull', 'glog', 'gb', 'gco', 'gdiff', 'gnew', 'ginit',
     'dps', 'dpsa', 'dimg', 'dup', 'ddown', 'drestart', 'dlogs', 'dexec', 'dclean', 'dinit',
     'env-new', 'env-edit', 'env-show', 'env-copy',
-    'serve', 'deps', 'mkproj', 'pyvenv', 'port',
+    'serve', 'deps', 'mkproj', 'pyvenv', 'port', 'dev-doctor',
     'myip', 'flush-dns', 'sysinfo', 'recycle', 'path-edit',
     'dj-start', 'dj-app', 'flask-new', 'fastapi-new', 'api-test',
     'jup', 'nb-new', 'csv-view', 'data-check',

@@ -13,15 +13,32 @@ Describe 'Manifesto e superficie publica' {
         (Test-ModuleManifest $ManifestPath).Version.ToString() | Should -Be '2.2.0'
     }
 
-    It 'exporta 61 atalhos e devhelp' {
+    It 'exporta 62 atalhos e devhelp' {
         $commands = @(Get-Command -Module DevShortcuts -CommandType Function)
-        $commands.Count | Should -Be 62
+        $commands.Count | Should -Be 63
         $commands.Name | Should -Contain 'devhelp'
+        $commands.Name | Should -Contain 'dev-doctor'
     }
 
     It 'mantem helpers privados' {
         Get-Command Get-VenvPath -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         Get-Command Invoke-DevExternal -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Diagnostico do ambiente' {
+    It 'retorna verificacoes estruturadas sem falhar por ferramentas opcionais ausentes' {
+        $result = dev-doctor -PassThru 6>&1 | Where-Object { $_ -is [pscustomobject] -and $_.PSObject.Properties.Name -contains 'Checks' }
+        $result | Should -Not -BeNullOrEmpty
+        $result.Checks.Name | Should -Contain 'PowerShell'
+        $result.Checks.Name | Should -Contain 'PATH'
+        $result.Checks.Name | Should -Contain 'Permissao de escrita'
+        @($result.Checks | Where-Object { $_.Status -notin @('OK', 'WARN', 'FAIL') }).Count | Should -Be 0
+    }
+
+    It 'mantem helpers de diagnostico privados' {
+        Get-Command Test-DevCommand -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+        Get-Command Test-CurrentDirectoryWritable -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 }
 
