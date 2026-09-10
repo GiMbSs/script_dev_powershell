@@ -1,110 +1,134 @@
 #Requires -Version 5.1
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [string]$InstallRoot = (Join-Path $env:USERPROFILE '.devshortcuts'),
+    [string[]]$ProfilePaths
+)
+
 <#
 .SYNOPSIS
-    Instalador do DevShortcuts
+    Instalador do DevShortcuts.
 .DESCRIPTION
-    Instala os atalhos do DevShortcuts no perfil do PowerShell (Windows PowerShell e PowerShell 7+)
+    Copia o modulo para o diretorio do usuario e gerencia um bloco delimitado
+    nos perfis do Windows PowerShell e do PowerShell 7+.
 #>
 
-$InstallDir = "$env:USERPROFILE\.devshortcuts"
-$ProfileMarker = "# DevShortcuts"
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ErrorActionPreference = 'Stop'
+$installDir = $InstallRoot
+$moduleSource = Join-Path $PSScriptRoot 'DevShortcuts'
+$moduleTarget = Join-Path $installDir 'DevShortcuts'
+$moduleManifest = Join-Path $moduleTarget 'DevShortcuts.psd1'
+$blockStart = '# >>> DevShortcuts >>>'
+$blockEnd = '# <<< DevShortcuts <<<'
+$timestamp = Get-Date -Format 'yyyyMMdd-HHmmssfff'
+$profileBackups = @{}
 
-Write-Host ""
-Write-Host "  ========================================" -ForegroundColor Cyan
-Write-Host "  Instalador DevShortcuts v2.1" -ForegroundColor Cyan
-Write-Host "  ========================================" -ForegroundColor Cyan
-Write-Host ""
+function Get-TargetProfiles {
+    if ($ProfilePaths) { return @($ProfilePaths | Select-Object -Unique) }
+    $profiles = @($PROFILE)
+    $documents = [Environment]::GetFolderPath('MyDocuments')
+    $candidates = @(
+        (Join-Path $documents 'PowerShell\Microsoft.PowerShell_profile.ps1'),
+        (Join-Path $documents 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1')
+    )
+    foreach ($candidate in $candidates) {
+        if ($candidate -and $profiles -notcontains $candidate) {
+            $profiles += $candidate
+        }
+    }
+    return @($profiles | Where-Object { $_ } | Select-Object -Unique)
+}
 
-# 1. Validar presenca do script principal
-if (-not (Test-Path "$ScriptDir\devshortcuts.ps1")) {
-    Write-Host "  ERRO: devshortcuts.ps1 nao encontrado!" -ForegroundColor Red
-    Write-Host "  Certifique-se de que install.ps1 esta na mesma pasta que devshortcuts.ps1" -ForegroundColor Yellow
-    Write-Host ""
+function Set-ManagedProfileBlock {
+    param([Parameter(Mandatory)] [string]$ProfilePath)
+
+    $profileDirectory = Split-Path $ProfilePath -Parent
+    if (-not (Test-Path -LiteralPath $profileDirectory)) {
+        New-Item -ItemType Directory -Path $profileDirectory -Force | Out-Null
+    }
+
+    $existing = if (Test-Path -LiteralPath $ProfilePath) {
+        [IO.File]::ReadAllText($ProfilePath)
+    } else {
+        ''
+    }
+
+    if (Test-Path -LiteralPath $ProfilePath) {
+        $backupPath = "$ProfilePath.devshortcuts-$timestamp.bak"
+        Copy-Item -LiteralPath $ProfilePath -Destination $backupPath -Force
+        $profileBackups[$ProfilePath] = $backupPath
+    } else {
+        $profileBackups[$ProfilePath] = $null
+    }
+
+    $managedPattern = '(?ms)^\s*# >>> DevShortcuts >>>\r?\n.*?^# <<< DevShortcuts <<<\s*\r?\n?'
+    $cleaned = [regex]::Replace($existing, $managedPattern, '').TrimEnd()
+
+    # Migracao segura da entrada exata usada pelas versoes 2.1 e anteriores.
+    $legacyScript = [regex]::Escape((Join-Path $installDir 'devshortcuts.ps1'))
+    $legacyPattern = '(?im)^\s*\.\s+["'']?{0}["'']?\s*$\r?\n?' -f $legacyScript
+    $cleaned = [regex]::Replace($cleaned, '(?im)^\s*# DevShortcuts\s*$\r?\n?', '')
+    $cleaned = [regex]::Replace($cleaned, $legacyPattern, '').TrimEnd()
+
+    $newline = [Environment]::NewLine
+    $importLine = "Import-Module `"$moduleManifest`" -Force -DisableNameChecking"
+    $managedBlock = "$blockStart$newline$importLine$newline$blockEnd"
+    $newContent = if ($cleaned) { "$cleaned$newline$newline$managedBlock$newline" } else { "$managedBlock$newline" }
+    [IO.File]::WriteAllText($ProfilePath, $newContent, (New-Object Text.UTF8Encoding($false)))
+}
+
+Write-Host ''
+Write-Host '  ========================================' -ForegroundColor Cyan
+Write-Host '  Instalador DevShortcuts v2.2' -ForegroundColor Cyan
+Write-Host '  ========================================' -ForegroundColor Cyan
+Write-Host ''
+
+try {
+    foreach ($requiredFile in @('DevShortcuts.psm1', 'DevShortcuts.psd1')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $moduleSource $requiredFile) -PathType Leaf)) {
+            throw "$requiredFile nao encontrado em $moduleSource."
+        }
+    }
+
+    if ($PSCmdlet.ShouldProcess($moduleTarget, 'Instalar modulo DevShortcuts')) {
+        New-Item -ItemType Directory -Path $moduleTarget -Force | Out-Null
+        Copy-Item -Path (Join-Path $moduleSource '*') -Destination $moduleTarget -Recurse -Force
+    }
+
+    foreach ($targetProfile in Get-TargetProfiles) {
+        if ($PSCmdlet.ShouldProcess($targetProfile, 'Atualizar bloco gerenciado do perfil PowerShell')) {
+            Set-ManagedProfileBlock -ProfilePath $targetProfile
+            Write-Host "  Perfil configurado: $targetProfile" -ForegroundColor Green
+        }
+    }
+
+    if ($WhatIfPreference) {
+        Write-Host ''
+        Write-Host '  Simulacao concluida; nenhuma alteracao foi aplicada.' -ForegroundColor Yellow
+        return
+    }
+
+    $currentPolicy = Get-ExecutionPolicy -Scope CurrentUser
+    $effectivePolicy = Get-ExecutionPolicy
+    if ($currentPolicy -eq 'Restricted' -or ($currentPolicy -eq 'Undefined' -and $effectivePolicy -eq 'Restricted')) {
+        Write-Host ''
+        Write-Host '  AVISO: a ExecutionPolicy atual pode bloquear o modulo.' -ForegroundColor Yellow
+        Write-Host '  Use RemoteSigned no escopo CurrentUser se a politica da organizacao permitir.' -ForegroundColor White
+    }
+
+    Write-Host ''
+    Write-Host '  Instalacao concluida com sucesso.' -ForegroundColor Green
+    Write-Host '  Reinicie o PowerShell ou execute: . $PROFILE' -ForegroundColor White
+    Write-Host '  Teste com: devhelp' -ForegroundColor Yellow
+    Write-Host ''
+} catch {
+    foreach ($entry in $profileBackups.GetEnumerator()) {
+        if ($entry.Value -and (Test-Path -LiteralPath $entry.Value)) {
+            Copy-Item -LiteralPath $entry.Value -Destination $entry.Key -Force
+        } elseif (Test-Path -LiteralPath $entry.Key) {
+            Remove-Item -LiteralPath $entry.Key -Force
+        }
+    }
+    Write-Error "Instalacao cancelada e perfis restaurados: $($_.Exception.Message)"
     exit 1
 }
-
-# 2. Criar diretorio de instalacao
-if (-not (Test-Path $InstallDir)) {
-    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    Write-Host "  Diretorio criado: $InstallDir" -ForegroundColor Green
-}
-
-# 3. Copiar script
-Copy-Item "$ScriptDir\devshortcuts.ps1" "$InstallDir\devshortcuts.ps1" -Force
-Write-Host "  Script copiado para $InstallDir\devshortcuts.ps1" -ForegroundColor Green
-
-# 4. Configurar perfis do PowerShell
-$dotSourceLine = ". `"$InstallDir\devshortcuts.ps1`""
-
-# Coletar perfis relevantes (perfil atual e possiveis perfis do Core / WinPS)
-$profilesToUpdate = @($PROFILE)
-
-# Adicionar perfil do PowerShell 7+ e 5.1 se existirem
-$docPath = [Environment]::GetFolderPath('MyDocuments')
-$psCoreProfile = Join-Path $docPath "PowerShell\Microsoft.PowerShell_profile.ps1"
-$psWinProfile = Join-Path $docPath "WindowsPowerShell\Microsoft.PowerShell_profile.ps1"
-
-foreach ($p in @($psCoreProfile, $psWinProfile)) {
-    if ($p -and ($profilesToUpdate -notcontains $p) -and (Test-Path (Split-Path $p -Parent))) {
-        $profilesToUpdate += $p
-    }
-}
-
-foreach ($targetProfile in $profilesToUpdate) {
-    $profileDir = Split-Path $targetProfile -Parent
-    if (-not (Test-Path $profileDir)) {
-        New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
-    }
-
-    if (Test-Path $targetProfile) {
-        $content = Get-Content $targetProfile -Raw -ErrorAction SilentlyContinue
-        if ($content -match "devshortcuts\.ps1") {
-            Write-Host "  Atualizando entrada em: $targetProfile" -ForegroundColor Yellow
-            $lines = Get-Content $targetProfile
-            $newLines = @()
-            foreach ($line in $lines) {
-                if ($line -match "devshortcuts\.ps1" -or $line -match "# DevShortcuts") {
-                    continue
-                }
-                $newLines += $line
-            }
-            $newLines += ""
-            $newLines += $ProfileMarker
-            $newLines += $dotSourceLine
-            $newLines | Out-File -FilePath $targetProfile -Encoding utf8
-        } else {
-            Add-Content -Path $targetProfile -Value "" -Encoding utf8
-            Add-Content -Path $targetProfile -Value $ProfileMarker -Encoding utf8
-            Add-Content -Path $targetProfile -Value $dotSourceLine -Encoding utf8
-            Write-Host "  Adicionado ao perfil: $targetProfile" -ForegroundColor Green
-        }
-    } else {
-        $ProfileMarker | Out-File -FilePath $targetProfile -Encoding utf8
-        $dotSourceLine | Out-File -FilePath $targetProfile -Append -Encoding utf8
-        Write-Host "  Perfil criado e configurado: $targetProfile" -ForegroundColor Green
-    }
-}
-
-# 5. Checar Politica de Execucao
-$currentPolicy = Get-ExecutionPolicy -Scope CurrentUser
-$procPolicy = Get-ExecutionPolicy
-if ($currentPolicy -eq 'Restricted' -or ($currentPolicy -eq 'Undefined' -and $procPolicy -eq 'Restricted')) {
-    Write-Host ""
-    Write-Host "  AVISO: Sua ExecutionPolicy atual pode bloquear scripts." -ForegroundColor Yellow
-    Write-Host "  Para permitir a execucao dos atalhos no seu usuario, execute:" -ForegroundColor White
-    Write-Host "    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser" -ForegroundColor Green
-}
-
-Write-Host ""
-Write-Host "  ========================================" -ForegroundColor Green
-Write-Host "  Instalacao concluida com sucesso!" -ForegroundColor Green
-Write-Host "  ========================================" -ForegroundColor Green
-Write-Host ""
-Write-Host "  Proximos passos:" -ForegroundColor White
-Write-Host "  1. Reinicie o PowerShell, OU execute:" -ForegroundColor White
-Write-Host "     . `$PROFILE" -ForegroundColor Yellow
-Write-Host ""
-Write-Host "  2. Teste o sistema com:" -ForegroundColor White
-Write-Host "     devhelp" -ForegroundColor Yellow
-Write-Host ""
