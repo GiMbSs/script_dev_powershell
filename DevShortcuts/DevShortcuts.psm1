@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     DevShortcuts - Atalhos para tarefas cotidianas no Windows
@@ -6,7 +6,7 @@
     Colecao de atalhos para Git, Docker, .env, Dev, Sistema, Web, Data, ML e mais.
     Use 'devhelp' para ver todos os grupos.
 .NOTES
-    Versao: 2.1.0
+    Versao: 2.2.0
     Autor: DevShortcuts
 #>
 
@@ -142,49 +142,49 @@ function Show-DevHelp {
 
     if ($Group) {
         switch ($Group.ToLower()) {
-            'git'         { Show-GitHelp }
-            'docker'      { Show-DockerHelp }
-            'env'         { Show-EnvHelp }
-            'dev'         { Show-DevHelpGroup }
-            'sys'         { Show-SysHelp }
-            'web'         { Show-WebHelp }
-            'data'        { Show-DataHelp }
-            'auto'        { Show-AutoHelp }
-            'ml'          { Show-MLHelp }
-            'ops'         { Show-OpsHelp }
-            'study'       { Show-StudyHelp }
-            'tools'       { Show-ToolsHelp }
-            'gcom'        { Show-GcomHelp }
-            'gco'         { Show-GcoHelp }
-            'gpush'       { Show-GpushHelp }
-            'gnew'        { Show-GnewHelp }
-            'ginit'       { Show-GinitHelp }
-            'dinit'       { Show-DinitHelp }
-            'dexec'       { Show-DexecHelp }
-            'port'        { Show-PortHelp }
-            'mkproj'      { Show-MkprojHelp }
-            'env-new'     { Show-EnvNewHelp }
-            'env-show'    { Show-EnvShowHelp }
-            'dj-start'    { Show-DjStartHelp }
-            'dj-app'      { Show-DjAppHelp }
-            'flask-new'   { Show-FlaskNewHelp }
+            'git' { Show-GitHelp }
+            'docker' { Show-DockerHelp }
+            'env' { Show-EnvHelp }
+            'dev' { Show-DevHelpGroup }
+            'sys' { Show-SysHelp }
+            'web' { Show-WebHelp }
+            'data' { Show-DataHelp }
+            'auto' { Show-AutoHelp }
+            'ml' { Show-MLHelp }
+            'ops' { Show-OpsHelp }
+            'study' { Show-StudyHelp }
+            'tools' { Show-ToolsHelp }
+            'gcom' { Show-GcomHelp }
+            'gco' { Show-GcoHelp }
+            'gpush' { Show-GpushHelp }
+            'gnew' { Show-GnewHelp }
+            'ginit' { Show-GinitHelp }
+            'dinit' { Show-DinitHelp }
+            'dexec' { Show-DexecHelp }
+            'port' { Show-PortHelp }
+            'mkproj' { Show-MkprojHelp }
+            'env-new' { Show-EnvNewHelp }
+            'env-show' { Show-EnvShowHelp }
+            'dj-start' { Show-DjStartHelp }
+            'dj-app' { Show-DjAppHelp }
+            'flask-new' { Show-FlaskNewHelp }
             'fastapi-new' { Show-FastapiNewHelp }
-            'ml-env'      { Show-MlEnvHelp }
+            'ml-env' { Show-MlEnvHelp }
             'ml-notebook' { Show-MlNotebookHelp }
-            'py-lint'     { Show-PyLintHelp }
-            'api-test'    { Show-ApiTestHelp }
-            'nb-new'      { Show-NbNewHelp }
-            'csv-view'    { Show-CsvViewHelp }
-            'script-new'  { Show-ScriptNewHelp }
-            'study-new'   { Show-StudyNewHelp }
-            'py-encode'   { Show-PyEncodeHelp }
-            'py-hash'     { Show-PyHashHelp }
-            'py-json'     { Show-PyJsonHelp }
-            'py-calc'     { Show-PyCalcHelp }
-            'deploy-check'{ Show-DeployCheckHelp }
-            'serve'       { Show-ServeHelp }
-            'deps'        { Show-DepsHelp }
-            default       {
+            'py-lint' { Show-PyLintHelp }
+            'api-test' { Show-ApiTestHelp }
+            'nb-new' { Show-NbNewHelp }
+            'csv-view' { Show-CsvViewHelp }
+            'script-new' { Show-ScriptNewHelp }
+            'study-new' { Show-StudyNewHelp }
+            'py-encode' { Show-PyEncodeHelp }
+            'py-hash' { Show-PyHashHelp }
+            'py-json' { Show-PyJsonHelp }
+            'py-calc' { Show-PyCalcHelp }
+            'deploy-check' { Show-DeployCheckHelp }
+            'serve' { Show-ServeHelp }
+            'deps' { Show-DepsHelp }
+            default {
                 Write-Host ''
                 Write-Host ('  [' + $Group + '] nao encontrado') -ForegroundColor Red
                 Write-Host ''
@@ -264,7 +264,7 @@ function Show-DockerHelp {
     Write-Host '  ' -NoNewline; Write-Host 'drestart [svc]        ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose restart'
     Write-Host '  ' -NoNewline; Write-Host 'dlogs [svc]           ' -ForegroundColor Green -NoNewline; Write-Host 'docker compose logs -f'
     Write-Host '  ' -NoNewline; Write-Host 'dexec [cont] [cmd]    ' -ForegroundColor Green -NoNewline; Write-Host 'docker exec -it [direto ou menu]'
-    Write-Host '  ' -NoNewline; Write-Host 'dclean                ' -ForegroundColor Green -NoNewline; Write-Host 'Remove containers e imagens paradas'
+    Write-Host '  ' -NoNewline; Write-Host 'dclean [-Force]       ' -ForegroundColor Green -NoNewline; Write-Host 'Limpa Docker com confirmacao e suporte a -WhatIf'
     Write-Host '  ' -NoNewline; Write-Host 'dinit                 ' -ForegroundColor Green -NoNewline; Write-Host 'Gera Dockerfile e compose personalizados'
     Write-Host ''
 }
@@ -302,7 +302,7 @@ function Show-SysHelp {
     Write-Host '  ' -NoNewline; Write-Host 'myip                  ' -ForegroundColor Green -NoNewline; Write-Host 'Mostra IP local e IP publico'
     Write-Host '  ' -NoNewline; Write-Host 'flush-dns             ' -ForegroundColor Green -NoNewline; Write-Host 'Limpa cache DNS do Windows'
     Write-Host '  ' -NoNewline; Write-Host 'sysinfo               ' -ForegroundColor Green -NoNewline; Write-Host 'Info de CPU, RAM, OS e armazenamento'
-    Write-Host '  ' -NoNewline; Write-Host 'recycle               ' -ForegroundColor Green -NoNewline; Write-Host 'Esvazia a lixeira do Windows'
+    Write-Host '  ' -NoNewline; Write-Host 'recycle [-Force]      ' -ForegroundColor Green -NoNewline; Write-Host 'Esvazia a lixeira com confirmacao e -WhatIf'
     Write-Host '  ' -NoNewline; Write-Host 'path-edit             ' -ForegroundColor Green -NoNewline; Write-Host 'Lista entradas do PATH e abre editor GUI'
     Write-Host ''
 }
@@ -548,7 +548,7 @@ function Show-FastapiNewHelp {
     Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
     Write-Host ''
     Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'fastapi-new [nome_do_projeto]' -ForegroundColor Green
+    Write-Host 'fastapi-new [nome_do_projeto] [-Force]' -ForegroundColor Green
     Write-Host ''
 }
 
@@ -568,7 +568,7 @@ function Show-MlNotebookHelp {
     Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
     Write-Host ''
     Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'ml-notebook [nome_do_notebook]' -ForegroundColor Green
+    Write-Host 'ml-notebook [nome_do_notebook] [-Force]' -ForegroundColor Green
     Write-Host ''
 }
 
@@ -598,7 +598,7 @@ function Show-NbNewHelp {
     Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
     Write-Host ''
     Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'nb-new [nome_notebook]' -ForegroundColor Green
+    Write-Host 'nb-new [nome_notebook] [-Force]' -ForegroundColor Green
     Write-Host ''
 }
 
@@ -618,7 +618,7 @@ function Show-ScriptNewHelp {
     Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
     Write-Host ''
     Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'script-new [nome_script]' -ForegroundColor Green
+    Write-Host 'script-new [nome_script] [-Force]' -ForegroundColor Green
     Write-Host ''
 }
 
@@ -628,7 +628,7 @@ function Show-StudyNewHelp {
     Write-Host ('  ' + ('=' * 50)) -ForegroundColor DarkGray
     Write-Host ''
     Write-Host '  Uso: ' -NoNewline -ForegroundColor White
-    Write-Host 'study-new [nome_pasta]' -ForegroundColor Green
+    Write-Host 'study-new [nome_pasta] [-Force]' -ForegroundColor Green
     Write-Host ''
 }
 
@@ -1140,13 +1140,13 @@ Thumbs.db
 #  DOCKER
 # ============================================================
 
-function dps { param([string[]]$Args) if ($Args) { docker ps @Args } else { docker ps } }
-function dpsa { param([string[]]$Args) if ($Args) { docker ps -a @Args } else { docker ps -a } }
-function dimg { param([string[]]$Args) if ($Args) { docker images @Args } else { docker images } }
-function dup { param([string[]]$Args) if ($Args) { docker compose up -d @Args } else { docker compose up -d } }
-function ddown { param([string[]]$Args) if ($Args) { docker compose down @Args } else { docker compose down } }
-function drestart { param([string[]]$Args) if ($Args) { docker compose restart @Args } else { docker compose restart } }
-function dlogs { param([string[]]$Args) if ($Args) { docker compose logs -f @Args } else { docker compose logs -f } }
+function dps { param([string[]]$DockerArgs) if ($DockerArgs) { docker ps @DockerArgs } else { docker ps } }
+function dpsa { param([string[]]$DockerArgs) if ($DockerArgs) { docker ps -a @DockerArgs } else { docker ps -a } }
+function dimg { param([string[]]$DockerArgs) if ($DockerArgs) { docker images @DockerArgs } else { docker images } }
+function dup { param([string[]]$DockerArgs) if ($DockerArgs) { docker compose up -d @DockerArgs } else { docker compose up -d } }
+function ddown { param([string[]]$DockerArgs) if ($DockerArgs) { docker compose down @DockerArgs } else { docker compose down } }
+function drestart { param([string[]]$DockerArgs) if ($DockerArgs) { docker compose restart @DockerArgs } else { docker compose restart } }
+function dlogs { param([string[]]$DockerArgs) if ($DockerArgs) { docker compose logs -f @DockerArgs } else { docker compose logs -f } }
 
 function dexec {
     param([string]$Container, [string]$Command = '/bin/sh')
@@ -1238,10 +1238,10 @@ function dinit {
     switch ($projectType) {
         "django" { Write-Host '    Django (manage.py encontrado)' -ForegroundColor Green }
         "python" { Write-Host '    Python (requirements.txt/pyproject.toml encontrado)' -ForegroundColor Green }
-        "node"   { Write-Host '    Node.js (package.json encontrado)' -ForegroundColor Green }
-        "java"   { Write-Host '    Java (pom.xml encontrado)' -ForegroundColor Green }
-        "go"     { Write-Host '    Go (go.mod encontrado)' -ForegroundColor Green }
-        default  { Write-Host '    Generico / Python' -ForegroundColor Yellow }
+        "node" { Write-Host '    Node.js (package.json encontrado)' -ForegroundColor Green }
+        "java" { Write-Host '    Java (pom.xml encontrado)' -ForegroundColor Green }
+        "go" { Write-Host '    Go (go.mod encontrado)' -ForegroundColor Green }
+        default { Write-Host '    Generico / Python' -ForegroundColor Yellow }
     }
     Write-Host ''
     
@@ -1805,8 +1805,6 @@ EXPOSE 8000
 CMD ["python", "src/main.py"]
 "@
         $composeTemplate = @"
-version: '3.8'
-
 services:
   app:
     build: .
@@ -1900,7 +1898,9 @@ function port {
                         $procName = $proc.ProcessName
                         $procPath = $proc.Path
                     }
-                } catch {}
+                } catch {
+                    Write-Verbose "Nao foi possivel consultar detalhes do PID ${pidNum}: $($_.Exception.Message)"
+                }
                 
                 Write-Host "  Estado:       " -NoNewline -ForegroundColor DarkGray
                 Write-Host "$($conn.State)" -ForegroundColor Yellow
@@ -1919,7 +1919,9 @@ function port {
                 }
             }
         }
-    } catch {}
+    } catch {
+        Write-Verbose "Get-NetTCPConnection indisponivel: $($_.Exception.Message)"
+    }
     
     if (-not $found) {
         $netstatOutput = netstat -ano | Select-String (':' + $p + '\s+.*LISTENING\s+\d+\s*$')
@@ -1986,9 +1988,9 @@ function myip {
     Write-Host ''
     Write-Host '  IP Local (IPv4): ' -ForegroundColor Cyan -NoNewline
     try {
-        $local = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-            Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.IPAddress -ne '127.0.0.1' -and $_.IPAddress -notmatch '^169\.254' } |
-            Select-Object -First 1).IPAddress
+        $localAddresses = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue
+        $localAddress = $localAddresses | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.IPAddress -ne '127.0.0.1' -and $_.IPAddress -notmatch '^169\.254' } | Select-Object -First 1
+        $local = $localAddress.IPAddress
         if ($local) {
             Write-Host $local -ForegroundColor Green
         } else {
@@ -2525,7 +2527,7 @@ function py-lint {
     # 2. Flake8
     if (Get-Command flake8 -ErrorAction SilentlyContinue) {
         Write-Host 'flake8:' -ForegroundColor Yellow
-        flake8 $Path --max-line-length=120 --exclude=venv,.venv,env
+        flake8 $Path --max-line-length=120 '--exclude=venv,.venv,env'
         $linted = $true
     }
     
@@ -2837,8 +2839,8 @@ function deploy-check {
     Write-Host ''
 
     $report = [pscustomobject]@{
-        IsReady  = ($issues.Count -eq 0)
-        Issues   = @($issues)
+        IsReady = ($issues.Count -eq 0)
+        Issues = @($issues)
         Warnings = @($warnings)
     }
     if ($PassThru) { return $report }
@@ -2968,6 +2970,7 @@ function doc-search {
 # ============================================================
 
 function py-calc {
+    [CmdletBinding()]
     param([string]$Expr)
     if (-not $Expr) {
         $Expr = Read-Host 'Expressao matematica (ex: 2**10 + 24 ou 50 * 3.5)'
@@ -3041,8 +3044,12 @@ expression = sys.argv[1].replace("^", "**")
 print(calculate(ast.parse(expression, mode="eval").body))
 '@
 
-    $result = python -c $pythonCode $Expr 2>&1
+    # Base64 evita que o Windows PowerShell 5.1 remova aspas internas ao montar a linha nativa.
+    $encodedCode = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pythonCode))
+    $bootstrap = "import base64;exec(base64.b64decode('$encodedCode'))"
+    $result = python -c $bootstrap $Expr 2>&1
     if ($LASTEXITCODE -ne 0) {
+        Write-Verbose ($result -join [Environment]::NewLine)
         Write-Host 'Expressao invalida ou nao permitida' -ForegroundColor Red
         return
     }
@@ -3142,7 +3149,11 @@ function py-hash {
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($InputOrFile)
         Write-Host "  Texto:   $InputOrFile" -ForegroundColor White
         foreach ($algorithmName in $algorithms) {
-            $hashObject = [System.Security.Cryptography.HashAlgorithm]::Create($algorithmName)
+            $hashObject = switch ($algorithmName) {
+                'MD5' { [System.Security.Cryptography.MD5]::Create() }
+                'SHA1' { [System.Security.Cryptography.SHA1]::Create() }
+                default { [System.Security.Cryptography.SHA256]::Create() }
+            }
             try {
                 $hash = [System.BitConverter]::ToString($hashObject.ComputeHash($bytes)) -replace '-'
                 Write-Host ("  {0,-7} {1}" -f ($algorithmName + ':'), $hash) -ForegroundColor Green

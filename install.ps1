@@ -22,9 +22,10 @@ $blockStart = '# >>> DevShortcuts >>>'
 $blockEnd = '# <<< DevShortcuts <<<'
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmssfff'
 $profileBackups = @{}
+$requestedProfilePaths = $ProfilePaths
 
 function Get-TargetProfiles {
-    if ($ProfilePaths) { return @($ProfilePaths | Select-Object -Unique) }
+    if ($requestedProfilePaths) { return @($requestedProfilePaths | Select-Object -Unique) }
     $profiles = @($PROFILE)
     $documents = [Environment]::GetFolderPath('MyDocuments')
     $candidates = @(
@@ -39,7 +40,7 @@ function Get-TargetProfiles {
     return @($profiles | Where-Object { $_ } | Select-Object -Unique)
 }
 
-function Set-ManagedProfileBlock {
+function Invoke-ManagedProfileBlockUpdate {
     param([Parameter(Mandatory)] [string]$ProfilePath)
 
     $profileDirectory = Split-Path $ProfilePath -Parent
@@ -97,7 +98,7 @@ try {
 
     foreach ($targetProfile in Get-TargetProfiles) {
         if ($PSCmdlet.ShouldProcess($targetProfile, 'Atualizar bloco gerenciado do perfil PowerShell')) {
-            Set-ManagedProfileBlock -ProfilePath $targetProfile
+            Invoke-ManagedProfileBlockUpdate -ProfilePath $targetProfile
             Write-Host "  Perfil configurado: $targetProfile" -ForegroundColor Green
         }
     }

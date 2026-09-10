@@ -1,10 +1,10 @@
-# DevShortcuts v2.1
+# DevShortcuts v2.2
 
 **61 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
 
 Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e utilitários do sistema.
 
-> **Novidade na v2.1:** Suporte duplo a **Parâmetros CLI Diretos** (ex: `gcom "feat: login"`, `port 8080 -Kill`) e **Modo Interativo** (quando chamado sem parâmetros), ferramentas utilitárias nativas ultra-rápidas, suporte ao linter moderno **Ruff**, suporte ao gerenciador **uv** e correções de segurança no Windows.
+> **Novidade na v2.2:** módulo PowerShell com helpers privados, instalação transacional com backup de perfil, operações destrutivas com `-WhatIf`/`-Confirm`, validação real de exit codes, geradores protegidos contra sobrescrita e testes automatizados em Windows PowerShell 5.1 e PowerShell 7.
 
 ---
 
@@ -20,6 +20,12 @@ Depois reinicie o PowerShell ou execute:
 
 ```powershell
 . $PROFILE
+```
+
+O instalador mantém no perfil apenas um bloco delimitado, cria um backup antes de alterá-lo e pode ser inspecionado sem aplicar mudanças:
+
+```powershell
+.\install.ps1 -WhatIf
 ```
 
 ---
@@ -57,8 +63,8 @@ Comandos Git simplificados com suporte a argumentos diretos e prompts inteligent
 - `gs [args]` - `git status` (com ou sem flags adicionais).
 - `ga [arquivos]` - `git add` (padrão: `.` ou arquivos especificados).
 - `gcom [msg]` - Commit inteligente. Se a mensagem for passada (`gcom "feat: auth"`), commita diretamente. Se vazio, exibe arquivos no staging e convenções (feat, fix, docs, refactor, etc).
-- `gpush [remote] [branch]` - `git push` com detecção automática de upstream e branch.
-- `gpull [remote] [branch]` - `git pull` com detecção automática de upstream e branch.
+- `gpush [remote] [branch]` - `git push` com detecção automática de upstream; parâmetros explícitos são sempre respeitados.
+- `gpull [remote] [branch]` - `git pull` usando o upstream atual ou o destino informado explicitamente.
 - `glog [qtd]` - `git log --oneline --graph` (padrão: últimos 20 commits).
 - `gb [pattern]` - Lista branches ou filtra por padrão.
 - `gco [branch]` - Checkout direto (`gco main`) ou menu interativo numerado (`gco`).
@@ -79,7 +85,7 @@ Gerenciamento de containers e Docker Compose com geração inteligente de arquiv
 - `drestart [svc]` - `docker compose restart`
 - `dlogs [svc]` - `docker compose logs -f`
 - `dexec [container] [cmd]` - Executa shell no container (direto ou via menu numerado)
-- `dclean` - Remove containers, imagens não utilizadas e volumes órfãos
+- `dclean [-Force]` - Remove containers, imagens não utilizadas e volumes órfãos; suporta `-WhatIf` e confirmação
 - `dinit` - Gera `Dockerfile`, `docker-compose.yml` e `.dockerignore` personalizados:
   - Detecção automática de tipo de projeto (Django, Python, Node.js, etc.)
   - Leitura inteligente do `.env` (Portas, Banco PostgreSQL, Redis)
@@ -103,8 +109,8 @@ Servidores locais, pacotes e gerenciamento de processos.
 - `serve [porta]` - Inicia servidor de desenvolvimento com detecção automática de framework (Django, FastAPI, Flask, Node.js, HTML) na porta desejada (padrão: `8000`).
 - `deps` - Instala dependências com suporte a **`uv`** (ultra-rápido), `pip`, `npm`, `pnpm`, `yarn` e `poetry`.
 - `mkproj [nome] [-WithDocker]` - Cria estrutura completa de projeto (`src/`, `tests/`, `docs/`, `README.md`, `.gitignore`, `.env.example`, `Dockerfile`, `docker-compose.yml`).
-- `pyvenv [nome]` - Cria e ativa virtualenv (`.venv` ou `venv`) na sessão atual via dot-sourcing.
-- `port [porta] [-Kill]` - Inspeciona conexões na porta TCP:
+- `pyvenv [nome]` - Cria e ativa um virtualenv Windows válido (`.venv` ou `venv`) na sessão atual via dot-sourcing.
+- `port [porta] [-Kill]` - Inspeciona listeners na porta TCP, validando o intervalo `1..65535`:
   - Exibe **Nome do Processo** (`node.exe`, `python.exe`, `postgres.exe`, etc.), PID, Estado e Caminho do executável.
   - Oferece opção interativa ou flag `-Kill` para encerrar o processo travado na porta.
 
@@ -127,7 +133,7 @@ Desenvolvimento rápido para a web.
 - `dj-start [nome]` - Cria projeto Django estruturado com pastas `apps/`, `static/`, `templates/` e `media/`.
 - `dj-app [nome]` - Cria app Django com a estrutura de templates recomendada (`<app>/templates/<app>/`) e módulo `urls/`.
 - `flask-new [nome]` - Cria projeto Flask moderno com rotas `/` e `/health`.
-- `fastapi-new [nome]` - Cria projeto FastAPI escalável com CORS, schemas Pydantic e documentação Swagger em `/docs`.
+- `fastapi-new [nome] [-Force]` - Cria projeto FastAPI com origens CORS explícitas via `CORS_ORIGINS`, estrutura modular e documentação Swagger em `/docs`.
 - `api-test [url] [metodo] [body]` - Testa endpoints HTTP e formata automaticamente a resposta JSON no terminal.
 
 ---
@@ -136,7 +142,7 @@ Desenvolvimento rápido para a web.
 Ferramentas de análise e exploração de dados.
 
 - `jup` - Inicia Jupyter Notebook/Lab ativando o virtualenv automaticamente.
-- `nb-new [nome]` - Cria notebook `.ipynb` pré-configurado com imports essenciais (`pandas`, `numpy`, `matplotlib`, `seaborn`).
+- `nb-new [nome] [-Force]` - Cria notebook `.ipynb` pré-configurado com imports essenciais (`pandas`, `numpy`, `matplotlib`, `seaborn`).
 - `csv-view [arquivo] [linhas]` - Visualiza arquivo CSV no terminal de forma rápida e imune a erros de escape de barras no Windows.
 - `data-check [arquivo]` - Resumo estatístico do dataset (dimensões, tipos de colunas, valores nulos e describe).
 
@@ -145,7 +151,7 @@ Ferramentas de análise e exploração de dados.
 ### Automação (3 atalhos)
 Criação e qualidade de scripts Python.
 
-- `script-new [nome]` - Cria script Python profissional com `argparse` (`--input`, `--output`), docstring e tratamento de exceções.
+- `script-new [nome] [-Force]` - Cria script Python profissional com `argparse` (`--input`, `--output`), docstring e tratamento de exceções.
 - `py-run [arquivo] [args]` - Executa script Python com tratamento amigável de erros.
 - `py-lint [caminho]` - Executa linting e formatação com prioridade para **`ruff`** (100x mais rápido), com suporte adicional a `black`, `flake8`, `isort` e `mypy`.
 
@@ -159,7 +165,7 @@ Ambiente e templates para Machine Learning.
   - `[2]` Core ML + PyTorch
   - `[3]` Core ML + TensorFlow
   - `[4]` Full (Todos os frameworks)
-- `ml-notebook [nome]` - Cria notebook com pipeline completo de ML (carga de dados, pré-processamento, treino com RandomForest e métricas de avaliação).
+- `ml-notebook [nome] [-Force]` - Cria notebook com pipeline completo de ML (carga de dados, pré-processamento, treino com RandomForest e métricas de avaliação).
 
 ---
 
@@ -180,7 +186,7 @@ Versionamento e auditoria pré-deploy.
 ### Estudo (4 atalhos)
 Organização do aprendizado.
 
-- `study-new [nome]` - Cria estrutura de estudos com pastas `notebooks/`, `data/`, `scripts/` e checklist em `README.md`.
+- `study-new [nome] [-Force]` - Cria estrutura de estudos com pastas `notebooks/`, `data/`, `scripts/` e checklist em `README.md`.
 - `py-version` - Exibe versão do Python, Pip, virtualenv ativo e pacotes instalados.
 - `py-upgrade` - Atualiza `pip`, `setuptools` e `wheel` no ambiente ativo.
 - `doc-search [termo]` - Pesquisa rápida na documentação oficial via `pydoc`.
@@ -190,10 +196,10 @@ Organização do aprendizado.
 ### Utilitários (4 atalhos nativos)
 Ferramentas nativas do PowerShell/C# (.NET) instantâneas:
 
-- `py-calc [expressao]` - Avalia expressões matemáticas instantaneamente (ex: `py-calc "2^10 + 50"`).
+- `py-calc [expressao]` - Avalia expressões por um parser restrito, sem `eval` arbitrário; aceita `^` ou `**` para potência (ex: `py-calc "2^10 + 50"`).
 - `py-json [json_ou_arquivo]` - Formata e valida JSON diretamente de string ou arquivo com indentação perfeita.
 - `py-encode [texto] [tipo]` - Codifica e decodifica Base64 e URL de forma nativa e sem limites de caracteres.
-- `py-hash [texto_ou_arquivo]` - Gera hashes SHA256 e MD5 instantâneos para arquivos ou strings.
+- `py-hash [texto_ou_arquivo] [ALL|SHA256|MD5|SHA1]` - Gera hashes para arquivos ou strings; o padrão `ALL` exibe MD5 e SHA256.
 
 ---
 
@@ -231,4 +237,23 @@ gcom
 ## 🔄 Atualização e Desinstalação
 
 * **Para atualizar:** execute novamente `.\install.ps1`.
-* **Para desinstalar:** execute `.\uninstall.ps1`.
+* **Para desinstalar:** execute `.\uninstall.ps1`; use `-WhatIf` para simular ou `-Force` para dispensar a confirmação.
+
+---
+
+## 🧱 Estrutura e desenvolvimento
+
+O carregador `devshortcuts.ps1` preserva compatibilidade com instalações antigas. A implementação está em `DevShortcuts/DevShortcuts.psm1`, e o manifesto controla explicitamente os comandos públicos. Helpers de detecção, parsing e execução não poluem mais a sessão global.
+
+Para validar localmente:
+
+```powershell
+Install-Module Pester -RequiredVersion 6.2.0 -Scope CurrentUser
+Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser
+
+Test-ModuleManifest .\DevShortcuts\DevShortcuts.psd1
+Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1
+Invoke-Pester .\tests
+```
+
+O workflow de CI executa essas verificações em Windows PowerShell 5.1 e PowerShell 7.

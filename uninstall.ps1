@@ -18,13 +18,14 @@ $ErrorActionPreference = 'Stop'
 $installDir = $InstallRoot
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmssfff'
 $profileBackups = @{}
+$requestedProfilePaths = $ProfilePaths
 
 if ($Force -and -not $PSBoundParameters.ContainsKey('Confirm')) {
     $ConfirmPreference = 'None'
 }
 
 function Get-TargetProfiles {
-    if ($ProfilePaths) { return @($ProfilePaths | Select-Object -Unique) }
+    if ($requestedProfilePaths) { return @($requestedProfilePaths | Select-Object -Unique) }
     $profiles = @($PROFILE)
     $documents = [Environment]::GetFolderPath('MyDocuments')
     $profiles += Join-Path $documents 'PowerShell\Microsoft.PowerShell_profile.ps1'
@@ -32,7 +33,7 @@ function Get-TargetProfiles {
     return @($profiles | Where-Object { $_ } | Select-Object -Unique)
 }
 
-function Remove-ManagedProfileBlock {
+function Invoke-ManagedProfileBlockRemoval {
     param([Parameter(Mandatory)] [string]$ProfilePath)
 
     if (-not (Test-Path -LiteralPath $ProfilePath -PathType Leaf)) { return $false }
@@ -63,7 +64,7 @@ Write-Host ''
 try {
     foreach ($profilePath in Get-TargetProfiles) {
         if ($PSCmdlet.ShouldProcess($profilePath, 'Remover bloco gerenciado do perfil PowerShell')) {
-            if (Remove-ManagedProfileBlock -ProfilePath $profilePath) {
+            if (Invoke-ManagedProfileBlockRemoval -ProfilePath $profilePath) {
                 Write-Host "  Entrada removida do perfil: $profilePath" -ForegroundColor Green
             }
         }
