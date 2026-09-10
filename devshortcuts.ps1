@@ -120,6 +120,19 @@ function global:Get-PythonVersion {
     return "3.11"
 }
 
+function global:Invoke-DevExternal {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string]$Command,
+        [object[]]$Arguments = @()
+    )
+
+    & $Command @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "Comando '$Command' falhou com codigo de saida $LASTEXITCODE."
+    }
+}
+
 # ============================================================
 #  AJUDA
 # ============================================================
@@ -713,8 +726,12 @@ function global:ga {
         Write-Host 'Nao esta em um repositorio Git' -ForegroundColor Red
         return
     }
-    git add @Files
-    Write-Host "Arquivos adicionados ao staging: $($Files -join ' ')" -ForegroundColor Green
+    try {
+        Invoke-DevExternal -Command 'git' -Arguments (@('add') + $Files)
+        Write-Host "Arquivos adicionados ao staging: $($Files -join ' ')" -ForegroundColor Green
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
 }
 
 function global:gcom {
@@ -1162,13 +1179,27 @@ function global:dexec {
 }
 
 function global:dclean {
-    Write-Host 'Limpando containers parados...' -ForegroundColor Yellow
-    docker container prune -f
-    Write-Host 'Limpando imagens nao utilizadas...' -ForegroundColor Yellow
-    docker image prune -f
-    Write-Host 'Limpando volumes orfaos...' -ForegroundColor Yellow
-    docker volume prune -f
-    Write-Host 'Concluido!' -ForegroundColor Green
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param([switch]$Force)
+
+    if ($Force -and -not $PSBoundParameters.ContainsKey('Confirm')) {
+        $ConfirmPreference = 'None'
+    }
+    if (-not $PSCmdlet.ShouldProcess('Docker local', 'Remover containers parados, imagens nao utilizadas e volumes orfaos')) {
+        return
+    }
+
+    try {
+        Write-Host 'Limpando containers parados...' -ForegroundColor Yellow
+        Invoke-DevExternal -Command 'docker' -Arguments @('container', 'prune', '-f')
+        Write-Host 'Limpando imagens nao utilizadas...' -ForegroundColor Yellow
+        Invoke-DevExternal -Command 'docker' -Arguments @('image', 'prune', '-f')
+        Write-Host 'Limpando volumes orfaos...' -ForegroundColor Yellow
+        Invoke-DevExternal -Command 'docker' -Arguments @('volume', 'prune', '-f')
+        Write-Host 'Concluido!' -ForegroundColor Green
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
 }
 
 function global:dinit {
@@ -1292,19 +1323,28 @@ $cmdEntry
         $depsList = @()
         if ($useDb -eq "s" -or $useDb -eq "S") { $depsList += "      - db" }
         if ($useRedis -eq "s" -or $useRedis -eq "S") { $depsList += "      - redis" }
-        
-        $compose = @"
-version: '3.8'
 
+        if (($useDb -eq 's' -or $useDb -eq 'S') -and -not (Test-Path '.env')) {
+            @"
+APP_NAME=$appName
+APP_PORT=$appPort
+DB_HOST=db
+DB_PORT=$dbPort
+DB_NAME=$dbName
+DB_USER=$dbUser
+DB_PASSWORD=$dbPassword
+"@ | Out-File -FilePath '.env' -Encoding utf8
+            Write-Host '  .env criado para as credenciais locais do Docker; mantenha-o fora do Git.' -ForegroundColor Yellow
+        }
+        
+        $envFileBlock = if (Test-Path '.env') { "    env_file:`n      - .env`n" } else { '' }
+        $compose = @"
 services:
   app:
     build: .
-    container_name: $appName
     ports:
       - "$appPort`:$appPort"
-    env_file:
-      - .env
-    volumes:
+$envFileBlock    volumes:
       - .:/app
     restart: unless-stopped
 "@
@@ -1317,11 +1357,10 @@ services:
 
   db:
     image: postgres:15-alpine
-    container_name: $appName-db
     environment:
-      POSTGRES_DB: $dbName
-      POSTGRES_USER: $dbUser
-      POSTGRES_PASSWORD: $dbPassword
+      POSTGRES_DB: `${DB_NAME:-$dbName}
+      POSTGRES_USER: `${DB_USER:-$dbUser}
+      POSTGRES_PASSWORD: `${DB_PASSWORD:?defina DB_PASSWORD no ambiente ou .env}
     ports:
       - "$dbPort`:5432"
     volumes:
@@ -1335,7 +1374,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: $appName-redis
     ports:
       - "6379:6379"
     restart: unless-stopped
@@ -1402,18 +1440,14 @@ CMD ["npm", "start"]
         $dockerfile | Out-File -FilePath "Dockerfile" -Encoding utf8
         Write-Host '  Dockerfile criado!' -ForegroundColor Green
         
+        $envFileBlock = if (Test-Path '.env') { "    env_file:`n      - .env`n" } else { '' }
         $compose = @"
-version: '3.8'
-
 services:
   app:
     build: .
-    container_name: $appName
     ports:
       - "$appPort`:$appPort"
-    env_file:
-      - .env
-    volumes:
+$envFileBlock    volumes:
       - .:/app
       - /app/node_modules
     restart: unless-stopped
@@ -1438,6 +1472,10 @@ build/
 "@
         $dockerignore | Out-File -FilePath ".dockerignore" -Encoding utf8
         Write-Host '  .dockerignore criado!' -ForegroundColor Green
+    } else {
+        Write-Host "Geracao Docker ainda nao implementada para projetos $projectType." -ForegroundColor Red
+        Write-Host 'Crie os arquivos manualmente ou use um projeto Python/Node suportado.' -ForegroundColor Yellow
+        return
     }
     
     Write-Host ''
@@ -1524,7 +1562,7 @@ function global:env-show {
         } elseif ($line -match '^([^=]+)=(.*)$') {
             $k = $Matches[1].Trim()
             $v = $Matches[2].Trim()
-            if ($k -match '(?i)(PASSWORD|SECRET|KEY|TOKEN|AUTH|CREDENTIAL|PRIVATE)') {
+            if ($k -match '(?i)(PASSWORD|PASS|PWD|SECRET|KEY|TOKEN|AUTH|CREDENTIAL|PRIVATE|DATABASE_URL|DB_URL|DSN|CONNECTION_STRING|COOKIE)') {
                 Write-Host "$k=" -NoNewline -ForegroundColor Cyan
                 Write-Host '********' -ForegroundColor Yellow
             } else {
@@ -1809,22 +1847,33 @@ function global:pyvenv {
     }
     if (-not (Test-Path $Name)) {
         Write-Host "Criando virtualenv ($Name)..." -ForegroundColor Cyan
-        if (Get-Command uv -ErrorAction SilentlyContinue) {
-            uv venv $Name
-        } else {
-            python -m venv $Name
+        try {
+            if (Get-Command uv -ErrorAction SilentlyContinue) {
+                Invoke-DevExternal -Command 'uv' -Arguments @('venv', $Name)
+            } else {
+                Invoke-DevExternal -Command 'python' -Arguments @('-m', 'venv', $Name)
+            }
+        } catch {
+            Write-Host $_.Exception.Message -ForegroundColor Red
+            return
         }
     }
+    $activateScript = Join-Path $Name 'Scripts\Activate.ps1'
+    if (-not (Test-Path -LiteralPath $activateScript -PathType Leaf)) {
+        Write-Host "O caminho [$Name] nao e um virtualenv Windows valido." -ForegroundColor Red
+        return
+    }
     Write-Host "Ativando virtualenv ($Name)..." -ForegroundColor Green
-    . ".\$Name\Scripts\Activate.ps1"
+    . $activateScript
 }
 
 function global:port {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     param([string]$PortNumber, [switch]$Kill)
     if (-not $PortNumber) {
         $PortNumber = Read-Host 'Numero da porta'
     }
-    if (-not ($PortNumber -match '^\d+$')) {
+    if (-not ($PortNumber -match '^\d+$') -or [int64]$PortNumber -lt 1 -or [int64]$PortNumber -gt 65535) {
         Write-Host 'Porta invalida' -ForegroundColor Red
         return
     }
@@ -1838,7 +1887,7 @@ function global:port {
     $pidsToKill = @()
     
     try {
-        $conns = Get-NetTCPConnection -LocalPort $p -ErrorAction SilentlyContinue
+        $conns = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue
         if ($conns) {
             $found = $true
             foreach ($conn in $conns) {
@@ -1873,7 +1922,7 @@ function global:port {
     } catch {}
     
     if (-not $found) {
-        $netstatOutput = netstat -ano | Select-String (':' + $p + '\s')
+        $netstatOutput = netstat -ano | Select-String (':' + $p + '\s+.*LISTENING\s+\d+\s*$')
         if ($netstatOutput) {
             $found = $true
             Write-Host '  Conexoes encontradas via netstat:' -ForegroundColor Yellow
@@ -1898,19 +1947,31 @@ function global:port {
     
     if ($pidsToKill.Count -gt 0) {
         if ($Kill) {
+            $killedCount = 0
             foreach ($procId in $pidsToKill) {
                 Write-Host "  Encerrando processo PID $procId..." -ForegroundColor Yellow
-                Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+                if ($PSCmdlet.ShouldProcess("PID $procId", "Encerrar processo que escuta na porta $p")) {
+                    Stop-Process -Id $procId -Force -ErrorAction Stop
+                    $killedCount++
+                }
             }
-            Write-Host "  Processo(s) finalizado(s) com sucesso!" -ForegroundColor Green
+            if ($killedCount -gt 0) {
+                Write-Host "  $killedCount processo(s) finalizado(s) com sucesso!" -ForegroundColor Green
+            }
         } else {
             $killChoice = Read-Host '  Deseja encerrar o(s) processo(s) nesta porta? [s/N]'
             if ($killChoice -eq 's' -or $killChoice -eq 'S') {
+                $killedCount = 0
                 foreach ($procId in $pidsToKill) {
                     Write-Host "  Encerrando processo PID $procId..." -ForegroundColor Yellow
-                    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+                    if ($PSCmdlet.ShouldProcess("PID $procId", "Encerrar processo que escuta na porta $p")) {
+                        Stop-Process -Id $procId -Force -ErrorAction Stop
+                        $killedCount++
+                    }
                 }
-                Write-Host "  Processo(s) finalizado(s) com sucesso!" -ForegroundColor Green
+                if ($killedCount -gt 0) {
+                    Write-Host "  $killedCount processo(s) finalizado(s) com sucesso!" -ForegroundColor Green
+                }
             }
         }
     }
@@ -1949,8 +2010,12 @@ function global:myip {
 
 function global:flush-dns {
     Write-Host 'Limpando cache DNS...' -ForegroundColor Yellow
-    ipconfig /flushdns
-    Write-Host 'Cache DNS liberado com sucesso!' -ForegroundColor Green
+    try {
+        Invoke-DevExternal -Command 'ipconfig' -Arguments @('/flushdns')
+        Write-Host 'Cache DNS liberado com sucesso!' -ForegroundColor Green
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
 }
 
 function global:sysinfo {
@@ -1988,8 +2053,17 @@ function global:sysinfo {
 }
 
 function global:recycle {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param([switch]$Force)
+
+    if ($Force -and -not $PSBoundParameters.ContainsKey('Confirm')) {
+        $ConfirmPreference = 'None'
+    }
+    if (-not $PSCmdlet.ShouldProcess('Lixeira do Windows', 'Esvaziar permanentemente')) {
+        return
+    }
     Write-Host 'Esvaziando a lixeira do Windows...' -ForegroundColor Yellow
-    Clear-RecycleBin -Force -ErrorAction SilentlyContinue
+    Clear-RecycleBin -Force -ErrorAction Stop
     Write-Host 'Lixeira limpa!' -ForegroundColor Green
 }
 
@@ -2062,15 +2136,15 @@ function global:dj-app {
     
     # Criar estrutura correta: <app>/templates/<app>/
     New-Item -ItemType Directory -Path "$Name\templates\$Name" -Force | Out-Null
-    New-Item -ItemType Directory -Path "$Name\urls" -Force | Out-Null
-    New-Item -ItemType File -Path "$Name\urls\__init__.py" -Force | Out-Null
+    New-Item -ItemType File -Path "$Name\urls.py" -Force | Out-Null
     
     Write-Host "App Django [$Name] configurado com sucesso!" -ForegroundColor Green
     Write-Host "  Nao esqueca de registrar '$Name' em INSTALLED_APPS no settings.py" -ForegroundColor Yellow
 }
 
 function global:flask-new {
-    param([string]$Name)
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Name, [switch]$Force)
     if (-not $Name) {
         $Name = Read-Host 'Nome do projeto Flask'
     }
@@ -2079,6 +2153,11 @@ function global:flask-new {
         return
     }
     
+    if ((Test-Path -LiteralPath $Name) -and (Get-ChildItem -LiteralPath $Name -Force -ErrorAction SilentlyContinue) -and -not $Force) {
+        Write-Host "Destino [$Name] ja existe e nao esta vazio. Use -Force para atualizar os arquivos gerados." -ForegroundColor Red
+        return
+    }
+    if (-not $PSCmdlet.ShouldProcess($Name, 'Criar estrutura Flask')) { return }
     New-Item -ItemType Directory -Path $Name -Force | Out-Null
     
     $appTemplate = @"
@@ -2112,7 +2191,8 @@ python-dotenv>=1.0.0
 }
 
 function global:fastapi-new {
-    param([string]$Name)
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Name, [switch]$Force)
     if (-not $Name) {
         $Name = Read-Host 'Nome do projeto FastAPI'
     }
@@ -2121,17 +2201,30 @@ function global:fastapi-new {
         return
     }
     
+    if ((Test-Path -LiteralPath $Name) -and (Get-ChildItem -LiteralPath $Name -Force -ErrorAction SilentlyContinue) -and -not $Force) {
+        Write-Host "Destino [$Name] ja existe e nao esta vazio. Use -Force para atualizar os arquivos gerados." -ForegroundColor Red
+        return
+    }
+    if (-not $PSCmdlet.ShouldProcess($Name, 'Criar estrutura FastAPI')) { return }
     New-Item -ItemType Directory -Path $Name -Force | Out-Null
     
     $mainTemplate = @"
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title='$Name', version='1.0.0')
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv('CORS_ORIGINS', 'http://localhost:3000').split(',')
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*'],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*'],
@@ -2218,7 +2311,8 @@ function global:jup {
 }
 
 function global:nb-new {
-    param([string]$Name)
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Name, [switch]$Force)
     if (-not $Name) {
         $Name = Read-Host 'Nome do notebook (sem .ipynb)'
     }
@@ -2227,6 +2321,12 @@ function global:nb-new {
         return
     }
     $cleanName = $Name -replace '\.ipynb$', ''
+    $targetFile = "$cleanName.ipynb"
+    if ((Test-Path -LiteralPath $targetFile) -and -not $Force) {
+        Write-Host "$targetFile ja existe. Use -Force para sobrescrever." -ForegroundColor Red
+        return
+    }
+    if (-not $PSCmdlet.ShouldProcess($targetFile, 'Criar notebook Jupyter')) { return }
     $nbTemplate = @"
 {
  "cells": [
@@ -2284,8 +2384,8 @@ function global:nb-new {
  "nbformat_minor": 4
 }
 "@
-    $nbTemplate | Out-File -FilePath "$cleanName.ipynb" -Encoding utf8
-    Write-Host "Notebook [$cleanName.ipynb] criado com sucesso!" -ForegroundColor Green
+    $nbTemplate | Out-File -FilePath $targetFile -Encoding utf8
+    Write-Host "Notebook [$targetFile] criado com sucesso!" -ForegroundColor Green
 }
 
 function global:csv-view {
@@ -2327,7 +2427,8 @@ function global:data-check {
 # ============================================================
 
 function global:script-new {
-    param([string]$Name)
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Name, [switch]$Force)
     if (-not $Name) {
         $Name = Read-Host 'Nome do script (sem .py)'
     }
@@ -2336,6 +2437,12 @@ function global:script-new {
         return
     }
     $cleanName = $Name -replace '\.py$', ''
+    $targetFile = "$cleanName.py"
+    if ((Test-Path -LiteralPath $targetFile) -and -not $Force) {
+        Write-Host "$targetFile ja existe. Use -Force para sobrescrever." -ForegroundColor Red
+        return
+    }
+    if (-not $PSCmdlet.ShouldProcess($targetFile, 'Criar script Python')) { return }
     $scriptTemplate = @"
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
@@ -2371,8 +2478,8 @@ if __name__ == '__main__':
         print(f'Erro: {e}')
         sys.exit(1)
 "@
-    $scriptTemplate | Out-File -FilePath "$cleanName.py" -Encoding utf8
-    Write-Host "Script [$cleanName.py] criado com sucesso!" -ForegroundColor Green
+    $scriptTemplate | Out-File -FilePath $targetFile -Encoding utf8
+    Write-Host "Script [$targetFile] criado com sucesso!" -ForegroundColor Green
 }
 
 function global:py-run {
@@ -2479,30 +2586,36 @@ function global:ml-env {
     
     $coreLibs = @('numpy', 'pandas', 'scikit-learn', 'matplotlib', 'seaborn', 'jupyter')
     
-    switch ($Preset) {
+    $packages = switch ($Preset) {
         '2' {
             Write-Host 'Instalando Core ML + PyTorch...' -ForegroundColor Cyan
-            pip install @coreLibs torch torchvision
+            $coreLibs + @('torch', 'torchvision')
         }
         '3' {
             Write-Host 'Instalando Core ML + TensorFlow...' -ForegroundColor Cyan
-            pip install @coreLibs tensorflow
+            $coreLibs + @('tensorflow')
         }
         '4' {
             Write-Host 'Instalando ambiente completo...' -ForegroundColor Cyan
-            pip install @coreLibs torch torchvision tensorflow
+            $coreLibs + @('torch', 'torchvision', 'tensorflow')
         }
         default {
             Write-Host 'Instalando Core ML...' -ForegroundColor Cyan
-            pip install @coreLibs
+            $coreLibs
         }
     }
-    
-    Write-Host 'Ambiente de Machine Learning configurado com sucesso!' -ForegroundColor Green
+
+    try {
+        Invoke-DevExternal -Command 'pip' -Arguments (@('install') + $packages)
+        Write-Host 'Ambiente de Machine Learning configurado com sucesso!' -ForegroundColor Green
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
 }
 
 function global:ml-notebook {
-    param([string]$Name)
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Name, [switch]$Force)
     if (-not $Name) {
         $Name = Read-Host 'Nome do notebook ML (sem .ipynb)'
     }
@@ -2511,6 +2624,12 @@ function global:ml-notebook {
         return
     }
     $cleanName = $Name -replace '\.ipynb$', ''
+    $targetFile = "$cleanName.ipynb"
+    if ((Test-Path -LiteralPath $targetFile) -and -not $Force) {
+        Write-Host "$targetFile ja existe. Use -Force para sobrescrever." -ForegroundColor Red
+        return
+    }
+    if (-not $PSCmdlet.ShouldProcess($targetFile, 'Criar notebook de Machine Learning')) { return }
     $nbTemplate = @"
 {
  "cells": [
@@ -2596,8 +2715,8 @@ function global:ml-notebook {
  "nbformat_minor": 4
 }
 "@
-    $nbTemplate | Out-File -FilePath "$cleanName.ipynb" -Encoding utf8
-    Write-Host "Notebook ML [$cleanName.ipynb] criado com sucesso!" -ForegroundColor Green
+    $nbTemplate | Out-File -FilePath $targetFile -Encoding utf8
+    Write-Host "Notebook ML [$targetFile] criado com sucesso!" -ForegroundColor Green
 }
 
 # ============================================================
@@ -2610,18 +2729,31 @@ function global:req-gen {
         Write-Host 'Aviso: Nenhum virtualenv ativo. requirements.txt pode incluir pacotes globais.' -ForegroundColor Yellow
     }
     Write-Host 'Gerando requirements.txt...' -ForegroundColor Cyan
-    pip freeze > requirements.txt
-    Write-Host 'requirements.txt gerado com sucesso!' -ForegroundColor Green
+    try {
+        $requirements = Invoke-DevExternal -Command 'pip' -Arguments @('freeze')
+        $requirements | Out-File -FilePath 'requirements.txt' -Encoding utf8
+        Write-Host 'requirements.txt gerado com sucesso!' -ForegroundColor Green
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
 }
 
 function global:req-freeze {
     Enable-Venv | Out-Null
     Write-Host 'Congelando dependencias estritas em requirements.txt...' -ForegroundColor Cyan
-    pip freeze > requirements.txt
-    Write-Host 'Dependencias congeladas com sucesso!' -ForegroundColor Green
+    try {
+        $requirements = Invoke-DevExternal -Command 'pip' -Arguments @('freeze')
+        $requirements | Out-File -FilePath 'requirements.txt' -Encoding utf8
+        Write-Host 'Dependencias congeladas com sucesso!' -ForegroundColor Green
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
 }
 
 function global:deploy-check {
+    [CmdletBinding()]
+    param([switch]$PassThru)
+
     Write-Host ''
     Write-Host '  Auditoria de Projeto para Deploy' -ForegroundColor Cyan
     Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
@@ -2635,8 +2767,14 @@ function global:deploy-check {
     } else {
         # Verificar se .env esta no .gitignore
         if (Test-Path '.gitignore') {
-            $gi = Get-Content '.gitignore' -Raw
-            if ($gi -notmatch '(^|\n)\s*\.env(\s|$|\*)') {
+            if (Test-GitRepo) {
+                git check-ignore --quiet --no-index .env 2>$null
+                $envIsIgnored = ($LASTEXITCODE -eq 0)
+            } else {
+                $gitignoreContent = Get-Content '.gitignore' -Raw
+                $envIsIgnored = ($gitignoreContent -match '(^|\r?\n)\s*\.env(\s|$|\*)')
+            }
+            if (-not $envIsIgnored) {
                 $issues += 'PERIGO: O arquivo .env NAO esta listado no .gitignore! Risco de vazamento de credenciais.'
             }
         } else {
@@ -2645,21 +2783,27 @@ function global:deploy-check {
         
         # Verificar flag de DEBUG
         $debugVal = Get-EnvVar "APP_DEBUG"
-        if ($debugVal -eq 'true' -or $debugVal -eq '1') {
+        if ($debugVal -match '^(?i:true|1|yes|on)$') {
             $warnings += 'APP_DEBUG esta definido como true no .env'
         }
     }
     
     # 2. Checagem de Django
     if (Test-Path 'manage.py') {
+        python manage.py makemigrations --check --dry-run *> $null
+        if ($LASTEXITCODE -ne 0) {
+            $issues += 'Existem alteracoes de modelos Django sem migrations criadas, ou a verificacao falhou.'
+        }
         $migrations = python manage.py showmigrations 2>&1
-        if ($migrations -match '\[ \]') {
+        if ($LASTEXITCODE -ne 0) {
+            $issues += 'Nao foi possivel verificar o estado das migrations do Django.'
+        } elseif ($migrations -match '\[ \]') {
             $issues += 'Existem migrations do Django pendentes de aplicacao.'
         }
     }
     
     # 3. Checagem de Dependencias
-    if (-not (Test-Path 'requirements.txt') -and -not (Test-Path 'package.json') -and -not (Test-Path 'pyproject.toml')) {
+    if (-not (Test-Path 'requirements.txt') -and -not (Test-Path 'package.json') -and -not (Test-Path 'pyproject.toml') -and -not (Test-Path 'uv.lock')) {
         $issues += 'Nenhum manifesto de dependencias (requirements.txt, package.json, etc.) encontrado.'
     }
     
@@ -2669,6 +2813,8 @@ function global:deploy-check {
         if ($uncommitted) {
             $warnings += 'Existem arquivos modificados/nao commitados no Git.'
         }
+    } else {
+        $warnings += 'O diretorio nao esta versionado com Git.'
     }
     
     # Relatorio
@@ -2689,6 +2835,13 @@ function global:deploy-check {
         }
     }
     Write-Host ''
+
+    $report = [pscustomobject]@{
+        IsReady  = ($issues.Count -eq 0)
+        Issues   = @($issues)
+        Warnings = @($warnings)
+    }
+    if ($PassThru) { return $report }
 }
 
 function global:gh-init {
@@ -2725,7 +2878,8 @@ function global:gh-init {
 # ============================================================
 
 function global:study-new {
-    param([string]$Name)
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Name, [switch]$Force)
     if (-not $Name) {
         $Name = Read-Host 'Nome da pasta de estudo'
     }
@@ -2734,6 +2888,12 @@ function global:study-new {
         return
     }
     
+    if ((Test-Path -LiteralPath $Name) -and (Get-ChildItem -LiteralPath $Name -Force -ErrorAction SilentlyContinue) -and -not $Force) {
+        Write-Host "Destino [$Name] ja existe e nao esta vazio. Use -Force para atualizar os arquivos gerados." -ForegroundColor Red
+        return
+    }
+    if (-not $PSCmdlet.ShouldProcess($Name, 'Criar estrutura de estudos')) { return }
+
     New-Item -ItemType Directory -Path (Join-Path $Name 'notebooks') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $Name 'data') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $Name 'scripts') -Force | Out-Null
@@ -2782,8 +2942,12 @@ function global:py-version {
 function global:py-upgrade {
     Write-Host 'Atualizando pip, setuptools e wheel...' -ForegroundColor Cyan
     Enable-Venv | Out-Null
-    python -m pip install --upgrade pip setuptools wheel
-    Write-Host 'Pacotes base atualizados com sucesso!' -ForegroundColor Green
+    try {
+        Invoke-DevExternal -Command 'python' -Arguments @('-m', 'pip', 'install', '--upgrade', 'pip', 'setuptools', 'wheel')
+        Write-Host 'Pacotes base atualizados com sucesso!' -ForegroundColor Green
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
 }
 
 function global:doc-search {
@@ -2953,7 +3117,10 @@ function global:py-encode {
 }
 
 function global:py-hash {
-    param([string]$InputOrFile, [string]$Algorithm = 'SHA256')
+    param(
+        [string]$InputOrFile,
+        [ValidateSet('ALL', 'SHA256', 'MD5', 'SHA1')] [string]$Algorithm = 'ALL'
+    )
     if (-not $InputOrFile) {
         $InputOrFile = Read-Host 'Texto ou caminho do arquivo'
     }
@@ -2962,26 +3129,27 @@ function global:py-hash {
         return
     }
     
+    $algorithms = if ($Algorithm -eq 'ALL') { @('MD5', 'SHA256') } else { @($Algorithm) }
     Write-Host ''
     Write-Host '  Hashes:' -ForegroundColor Cyan
     if (Test-Path $InputOrFile) {
-        $sha256 = (Get-FileHash -Path $InputOrFile -Algorithm SHA256).Hash
-        $md5 = (Get-FileHash -Path $InputOrFile -Algorithm MD5).Hash
         Write-Host "  Arquivo: $InputOrFile" -ForegroundColor White
-        Write-Host "  MD5:     $md5" -ForegroundColor Green
-        Write-Host "  SHA256:  $sha256" -ForegroundColor Green
+        foreach ($algorithmName in $algorithms) {
+            $hash = (Get-FileHash -Path $InputOrFile -Algorithm $algorithmName).Hash
+            Write-Host ("  {0,-7} {1}" -f ($algorithmName + ':'), $hash) -ForegroundColor Green
+        }
     } else {
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($InputOrFile)
-        
-        $md5Obj = [System.Security.Cryptography.MD5]::Create()
-        $md5Hash = [System.BitConverter]::ToString($md5Obj.ComputeHash($bytes)) -replace '-'
-        
-        $sha256Obj = [System.Security.Cryptography.SHA256]::Create()
-        $sha256Hash = [System.BitConverter]::ToString($sha256Obj.ComputeHash($bytes)) -replace '-'
-        
         Write-Host "  Texto:   $InputOrFile" -ForegroundColor White
-        Write-Host "  MD5:     $md5Hash" -ForegroundColor Green
-        Write-Host "  SHA256:  $sha256Hash" -ForegroundColor Green
+        foreach ($algorithmName in $algorithms) {
+            $hashObject = [System.Security.Cryptography.HashAlgorithm]::Create($algorithmName)
+            try {
+                $hash = [System.BitConverter]::ToString($hashObject.ComputeHash($bytes)) -replace '-'
+                Write-Host ("  {0,-7} {1}" -f ($algorithmName + ':'), $hash) -ForegroundColor Green
+            } finally {
+                if ($hashObject) { $hashObject.Dispose() }
+            }
+        }
     }
     Write-Host ''
 }
