@@ -8,6 +8,24 @@ permissions:
   contents: read
 
 jobs:
+  linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar sintaxe Bash
+        shell: bash
+        run: bash -n linux/devshortcuts.sh linux/lib/*.sh linux/install.sh linux/uninstall.sh linux/tests/run.sh
+
+      - name: Analisar scripts com ShellCheck
+        shell: bash
+        run: shellcheck -x linux/devshortcuts.sh linux/lib/*.sh linux/install.sh linux/uninstall.sh linux/tests/run.sh
+
+      - name: Executar testes Linux
+        shell: bash
+        run: bash linux/tests/run.sh
+
   powershell:
     runs-on: windows-latest
     strategy:

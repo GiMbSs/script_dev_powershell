@@ -1,5 +1,13 @@
 # Changelog
 
+## Linux 1.0.0
+
+- Edição Bash com paridade dos 67 atalhos públicos da versão PowerShell.
+- Adaptações nativas para virtualenv em `bin/activate`, portas via `lsof`/`ss`, cache DNS, informações do sistema, lixeira e perfil `.bashrc`.
+- Instalação e remoção idempotentes no escopo do usuário, com backups, rollback e marcador de segurança.
+- Testes sem dependência de framework, incluindo ambiente virtual real, geradores, dispatch por lockfile e proteção contra vazamento de valores `.env`.
+- Gate Linux com `bash -n`, ShellCheck e suíte funcional no CI.
+
 ## 2.3.0
 
 - Novo `dev-doctor` para diagnosticar ferramentas, repositório, virtualenv, PATH e permissões.

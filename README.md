@@ -1,14 +1,17 @@
-# DevShortcuts v2.3
+# DevShortcuts
 
-**67 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
+**67 atalhos de terminal de alta produtividade**, disponíveis para PowerShell no Windows e Bash no Linux.
 
 Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e utilitários do sistema.
 
-> **Novidade na v2.3:** diagnóstico consolidado com `dev-doctor`, comandos unificados de execução/qualidade que respeitam lockfiles e validação segura de `.env` com `env-check`.
+| Plataforma | Versão | Implementação |
+| --- | --- | --- |
+| Windows | 2.3.0 | Módulo PowerShell 5.1/7 |
+| Linux | 1.0.0 | Biblioteca Bash 4.3+ |
 
 ---
 
-## 🚀 Instalação
+## 🚀 Instalação no Windows
 
 Execute o instalador no PowerShell (compatível com Windows PowerShell 5.1 e PowerShell 7+):
 
@@ -27,6 +30,21 @@ O instalador mantém no perfil apenas um bloco delimitado, cria um backup antes 
 ```powershell
 .\install.ps1 -WhatIf
 ```
+
+### Instalação no Linux
+
+```bash
+./linux/install.sh
+source ~/.bashrc
+```
+
+O instalador Linux usa apenas o escopo do usuário, mantém um bloco delimitado no `.bashrc`, cria backup e também aceita simulação:
+
+```bash
+./linux/install.sh --dry-run
+```
+
+Consulte [linux/README.md](linux/README.md) para dependências, diferenças de parâmetros e desinstalação.
 
 ---
 
@@ -56,6 +74,8 @@ devhelp <comando>    # Ajuda detalhada de um comando (ex: devhelp port)
 ---
 
 ## 🎯 Grupos de Atalhos
+
+As funções abaixo existem nas duas edições. Os exemplos detalhados usam a sintaxe PowerShell; no Linux, opções nomeadas seguem a convenção GNU, como `--force`, `--kill` e `--strict`.
 
 ### Git (11 atalhos)
 Comandos Git simplificados com suporte a argumentos diretos e prompts inteligentes.
@@ -244,8 +264,8 @@ gcom
 
 ## 🔄 Atualização e Desinstalação
 
-* **Para atualizar:** execute novamente `.\install.ps1`.
-* **Para desinstalar:** execute `.\uninstall.ps1`; use `-WhatIf` para simular ou `-Force` para dispensar a confirmação.
+- **Windows:** execute novamente `.\install.ps1`; para remover, use `.\uninstall.ps1`.
+- **Linux:** execute novamente `./linux/install.sh`; para remover, use `~/.local/share/devshortcuts/uninstall.sh`.
 
 ---
 
@@ -264,4 +284,12 @@ Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1
 Invoke-Pester .\tests
 ```
 
-O workflow de CI executa essas verificações em Windows PowerShell 5.1 e PowerShell 7.
+No Linux:
+
+```bash
+bash -n linux/devshortcuts.sh linux/lib/*.sh linux/install.sh linux/uninstall.sh
+shellcheck -x linux/devshortcuts.sh linux/lib/*.sh linux/install.sh linux/uninstall.sh linux/tests/run.sh
+bash linux/tests/run.sh
+```
+
+O workflow de CI executa as verificações em Windows PowerShell 5.1, PowerShell 7 e Ubuntu/Bash.
