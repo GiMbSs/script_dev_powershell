@@ -6,11 +6,11 @@
     Colecao de atalhos para Git, Docker, .env, Dev, Sistema, Web, Data, ML e mais.
     Use 'devhelp' para ver todos os grupos.
 .NOTES
-    Versao: 2.2.0
+    Versao: 2.3.0
     Autor: DevShortcuts
 #>
 
-$Script:Version = '2.2.0'
+$Script:Version = '2.3.0'
 
 # ============================================================
 #  FUNCOES AUXILIARES
@@ -344,6 +344,61 @@ function Invoke-ProjectAction {
     }
 }
 
+function Get-EnvFileData {
+    param([Parameter(Mandatory)] [string]$Path)
+
+    $keys = [System.Collections.Generic.List[string]]::new()
+    $placeholderKeys = [System.Collections.Generic.List[string]]::new()
+    foreach ($line in (Get-Content -LiteralPath $Path -ErrorAction Stop)) {
+        if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') { continue }
+        $key = $Matches[1]
+        $value = $Matches[2].Trim()
+        if ($value -match '^(["''])(.*)\1$') { $value = $Matches[2].Trim() }
+        $keys.Add($key)
+        if (
+            -not $value -or
+            $value -match '(?i)^(change[-_ ]?me|replace[-_ ]?me|todo|tbd|xxx+|example|sample|senha[_-]?secreta|your[-_].*|sua[-_].*)$'
+        ) {
+            $placeholderKeys.Add($key)
+        }
+    }
+
+    $duplicates = @($keys | Group-Object | Where-Object Count -gt 1 | Select-Object -ExpandProperty Name)
+    return [pscustomobject]@{
+        Keys = @($keys | Sort-Object -Unique)
+        PlaceholderKeys = @($placeholderKeys | Sort-Object -Unique)
+        DuplicateKeys = @($duplicates | Sort-Object -Unique)
+    }
+}
+
+function Test-GitTrackedFile {
+    param([Parameter(Mandatory)] [string]$Path)
+    if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Test-GitRepo)) { return $false }
+    $tracked = @(git ls-files -- $Path 2>$null)
+    return ($LASTEXITCODE -eq 0 -and $tracked.Count -gt 0)
+}
+
+function Test-GitIgnoredFile {
+    param([Parameter(Mandatory)] [string]$Path)
+    if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Test-GitRepo)) { return $false }
+    git check-ignore --quiet --no-index -- $Path 2>$null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Get-TrackedRiskFiles {
+    if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Test-GitRepo)) { return @() }
+    $trackedFiles = @(git ls-files 2>$null)
+    if ($LASTEXITCODE -ne 0) { return @() }
+
+    return @($trackedFiles | Where-Object {
+            $fileName = [IO.Path]::GetFileName($_).ToLowerInvariant()
+            $safeEnvTemplate = $fileName -in @('.env.example', '.env.sample', '.env.template')
+            ((($fileName -eq '.env') -or $fileName.StartsWith('.env.')) -and -not $safeEnvTemplate) -or
+            $fileName -match '\.(pem|key|pfx|p12)$' -or
+            $fileName -match '(credential|credentials|secret|secrets)'
+        } | Sort-Object -Unique)
+}
+
 # ============================================================
 #  AJUDA
 # ============================================================
@@ -376,6 +431,7 @@ function Show-DevHelp {
             'mkproj' { Show-MkprojHelp }
             'env-new' { Show-EnvNewHelp }
             'env-show' { Show-EnvShowHelp }
+            'env-check' { Show-EnvCheckHelp }
             'dj-start' { Show-DjStartHelp }
             'dj-app' { Show-DjAppHelp }
             'flask-new' { Show-FlaskNewHelp }
@@ -427,7 +483,7 @@ function Show-DevHelp {
     Write-Host '  -----        -------   ---------' -ForegroundColor DarkGray
     Write-Host '  ' -NoNewline; Write-Host 'git          11        ' -ForegroundColor Green -NoNewline; Write-Host 'Comandos Git inteligentes [status, commit, push...]'
     Write-Host '  ' -NoNewline; Write-Host 'docker       10        ' -ForegroundColor Green -NoNewline; Write-Host 'Gerenciar containers, compose e templates'
-    Write-Host '  ' -NoNewline; Write-Host 'env          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Arquivos .env e mascaramento seguro de variaveis'
+    Write-Host '  ' -NoNewline; Write-Host 'env          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Arquivos .env, consistencia e protecao de segredos'
     Write-Host '  ' -NoNewline; Write-Host 'dev          10        ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, dependencias, qualidade e diagnostico'
     Write-Host '  ' -NoNewline; Write-Host 'sys          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Utilidades do sistema [IP, DNS, CPU, PATH]'
     Write-Host '  ' -NoNewline; Write-Host 'web          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Django, Flask, FastAPI e testes HTTP'
@@ -494,6 +550,7 @@ function Show-EnvHelp {
     Write-Host '  ' -NoNewline; Write-Host 'env-edit [arquivo]    ' -ForegroundColor Green -NoNewline; Write-Host 'Abre .env no editor (Code/Notepad)'
     Write-Host '  ' -NoNewline; Write-Host 'env-show [arquivo]    ' -ForegroundColor Green -NoNewline; Write-Host 'Exibe .env mascarando senhas/chaves'
     Write-Host '  ' -NoNewline; Write-Host 'env-copy [src] [dst]  ' -ForegroundColor Green -NoNewline; Write-Host 'Copia .env.example para .env'
+    Write-Host '  ' -NoNewline; Write-Host 'env-check [-Strict]   ' -ForegroundColor Green -NoNewline; Write-Host 'Compara chaves e detecta arquivos sensiveis no Git'
     Write-Host ''
 }
 
@@ -720,6 +777,18 @@ function Show-EnvShowHelp {
     Write-Host ''
     Write-Host '  Uso: ' -NoNewline -ForegroundColor White
     Write-Host 'env-show [caminho_arquivo]' -ForegroundColor Green
+    Write-Host ''
+}
+
+function Show-EnvCheckHelp {
+    Write-Host ''
+    Write-Host '  env-check - Verificar Consistencia e Seguranca do .env' -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 58)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host 'env-check [-File .env] [-ExampleFile .env.example] [-Strict] [-PassThru]' -ForegroundColor Green
+    Write-Host '  Compara apenas nomes de chaves e verifica arquivos sensiveis rastreados.'
+    Write-Host '  Nunca exibe valores. -Strict reprova extras, placeholders e duplicatas.' -ForegroundColor DarkGray
     Write-Host ''
 }
 
@@ -1836,6 +1905,100 @@ function env-copy {
     }
     Copy-Item $Source $Target -Force
     Write-Host "$Target copiado de $Source" -ForegroundColor Green
+}
+
+function env-check {
+    [CmdletBinding()]
+    param(
+        [string]$File = '.env',
+        [string]$ExampleFile = '.env.example',
+        [switch]$Strict,
+        [switch]$PassThru
+    )
+
+    $issues = [System.Collections.Generic.List[string]]::new()
+    $warnings = [System.Collections.Generic.List[string]]::new()
+    $missingKeys = @()
+    $extraKeys = @()
+    $placeholderKeys = @()
+    $duplicateKeys = @()
+
+    $envData = $null
+    $exampleData = $null
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) {
+        $issues.Add("Arquivo nao encontrado: $File")
+    } else {
+        $envData = Get-EnvFileData -Path $File
+        $placeholderKeys = @($envData.PlaceholderKeys)
+        $duplicateKeys = @($envData.DuplicateKeys)
+    }
+    if (-not (Test-Path -LiteralPath $ExampleFile -PathType Leaf)) {
+        $issues.Add("Arquivo de referencia nao encontrado: $ExampleFile")
+    } else {
+        $exampleData = Get-EnvFileData -Path $ExampleFile
+    }
+
+    if ($envData -and $exampleData) {
+        $missingKeys = @($exampleData.Keys | Where-Object { $envData.Keys -notcontains $_ } | Sort-Object)
+        $extraKeys = @($envData.Keys | Where-Object { $exampleData.Keys -notcontains $_ } | Sort-Object)
+        if ($missingKeys.Count) { $issues.Add("Chaves ausentes: $($missingKeys -join ', ')") }
+        if ($extraKeys.Count) {
+            $message = "Chaves extras: $($extraKeys -join ', ')"
+            if ($Strict) { $issues.Add($message) } else { $warnings.Add($message) }
+        }
+    }
+
+    if ($placeholderKeys.Count) {
+        $message = "Valores vazios ou placeholders nas chaves: $($placeholderKeys -join ', ')"
+        if ($Strict) { $issues.Add($message) } else { $warnings.Add($message) }
+    }
+    if ($duplicateKeys.Count) {
+        $message = "Chaves duplicadas: $($duplicateKeys -join ', ')"
+        if ($Strict) { $issues.Add($message) } else { $warnings.Add($message) }
+    }
+
+    $trackedRiskFiles = @()
+    $inGitRepo = (Get-Command git -ErrorAction SilentlyContinue) -and (Test-GitRepo)
+    if ($inGitRepo) {
+        $trackedRiskFiles = @(Get-TrackedRiskFiles)
+        if ((Test-GitTrackedFile -Path $File) -and $trackedRiskFiles -notcontains $File) {
+            $trackedRiskFiles = @($trackedRiskFiles + $File | Sort-Object -Unique)
+        }
+        if ($trackedRiskFiles.Count) {
+            $issues.Add("Possiveis arquivos sensiveis rastreados pelo Git: $($trackedRiskFiles -join ', ')")
+        }
+        if (-not (Test-GitIgnoredFile -Path $File)) {
+            $warnings.Add("O arquivo $File nao esta protegido pelas regras de ignore do Git.")
+        }
+    }
+
+    $result = [pscustomobject]@{
+        IsValid = ($issues.Count -eq 0)
+        File = $File
+        ExampleFile = $ExampleFile
+        MissingKeys = @($missingKeys)
+        ExtraKeys = @($extraKeys)
+        PlaceholderKeys = @($placeholderKeys)
+        DuplicateKeys = @($duplicateKeys)
+        TrackedRiskFiles = @($trackedRiskFiles)
+        Issues = @($issues)
+        Warnings = @($warnings)
+    }
+
+    Write-Host ''
+    Write-Host '  Verificacao do ambiente' -ForegroundColor Cyan
+    Write-Host "  Arquivo:    $File" -ForegroundColor White
+    Write-Host "  Referencia: $ExampleFile" -ForegroundColor White
+    Write-Host ("  Ausentes:   {0}" -f $(if ($missingKeys.Count) { $missingKeys -join ', ' } else { 'nenhuma' })) -ForegroundColor $(if ($missingKeys.Count) { 'Red' } else { 'Green' })
+    Write-Host ("  Extras:     {0}" -f $(if ($extraKeys.Count) { $extraKeys -join ', ' } else { 'nenhuma' })) -ForegroundColor $(if ($extraKeys.Count) { 'Yellow' } else { 'Green' })
+    Write-Host ("  Placeholders: {0}" -f $(if ($placeholderKeys.Count) { $placeholderKeys -join ', ' } else { 'nenhum' })) -ForegroundColor $(if ($placeholderKeys.Count) { 'Yellow' } else { 'Green' })
+    Write-Host ("  Riscos Git: {0}" -f $(if ($trackedRiskFiles.Count) { $trackedRiskFiles -join ', ' } else { 'nenhum' })) -ForegroundColor $(if ($trackedRiskFiles.Count) { 'Red' } else { 'Green' })
+    $statusColor = if ($result.IsValid) { 'Green' } else { 'Red' }
+    $statusText = if ($result.IsValid) { 'VALIDO' } else { 'INVALIDO' }
+    Write-Host "  Resultado: $statusText ($($issues.Count) problemas; $($warnings.Count) avisos)" -ForegroundColor $statusColor
+    Write-Host ''
+
+    if ($PassThru) { return $result }
 }
 
 # ============================================================
@@ -3511,7 +3674,7 @@ $publicFunctions = @(
     'devhelp',
     'gs', 'ga', 'gcom', 'gpush', 'gpull', 'glog', 'gb', 'gco', 'gdiff', 'gnew', 'ginit',
     'dps', 'dpsa', 'dimg', 'dup', 'ddown', 'drestart', 'dlogs', 'dexec', 'dclean', 'dinit',
-    'env-new', 'env-edit', 'env-show', 'env-copy',
+    'env-new', 'env-edit', 'env-show', 'env-copy', 'env-check',
     'serve', 'deps', 'mkproj', 'pyvenv', 'port', 'dev-doctor', 'dev-run', 'dev-test', 'dev-lint', 'dev-format',
     'myip', 'flush-dns', 'sysinfo', 'recycle', 'path-edit',
     'dj-start', 'dj-app', 'flask-new', 'fastapi-new', 'api-test',

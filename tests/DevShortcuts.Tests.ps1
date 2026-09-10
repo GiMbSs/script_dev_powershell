@@ -10,12 +10,12 @@ AfterAll {
 
 Describe 'Manifesto e superficie publica' {
     It 'possui manifesto valido' {
-        (Test-ModuleManifest $ManifestPath).Version.ToString() | Should -Be '2.2.0'
+        (Test-ModuleManifest $ManifestPath).Version.ToString() | Should -Be '2.3.0'
     }
 
-    It 'exporta 66 atalhos e devhelp' {
+    It 'exporta 67 atalhos e devhelp' {
         $commands = @(Get-Command -Module DevShortcuts -CommandType Function)
-        $commands.Count | Should -Be 67
+        $commands.Count | Should -Be 68
         $commands.Name | Should -Contain 'devhelp'
         $commands.Name | Should -Contain 'dev-doctor'
     }
@@ -23,6 +23,60 @@ Describe 'Manifesto e superficie publica' {
     It 'mantem helpers privados' {
         Get-Command Get-VenvPath -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         Get-Command Invoke-DevExternal -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Consistencia e seguranca do .env' {
+    It 'compara chaves sem expor os valores dos arquivos' {
+        InModuleScope DevShortcuts -Parameters @{ Root = $TestDrive } {
+            param($Root)
+            $projectRoot = Join-Path $Root 'env-compare'
+            New-Item -ItemType Directory -Path $projectRoot -Force | Out-Null
+            Push-Location $projectRoot
+            try {
+                @('APP_KEY=example', 'DB_URL=example', 'EMPTY_KEY=example') | Set-Content '.env.example'
+                @('APP_KEY=actual-secret-value', 'EXTRA_KEY=another-secret', 'EMPTY_KEY=change-me') | Set-Content '.env'
+                Mock Test-GitRepo { $false }
+
+                $allOutput = @(env-check -Strict -PassThru 6>&1)
+                $result = $allOutput | Where-Object { $_ -is [pscustomobject] -and $_.PSObject.Properties.Name -contains 'MissingKeys' }
+
+                $result.MissingKeys | Should -Contain 'DB_URL'
+                $result.ExtraKeys | Should -Contain 'EXTRA_KEY'
+                $result.PlaceholderKeys | Should -Contain 'EMPTY_KEY'
+                $result.IsValid | Should -BeFalse
+                ($allOutput -join "`n") | Should -Not -Match 'actual-secret-value|another-secret|change-me'
+            } finally {
+                Pop-Location
+            }
+        }
+    }
+
+    It 'reprova possiveis arquivos sensiveis rastreados pelo Git' {
+        InModuleScope DevShortcuts -Parameters @{ Root = $TestDrive } {
+            param($Root)
+            $projectRoot = Join-Path $Root 'env-git'
+            New-Item -ItemType Directory -Path $projectRoot -Force | Out-Null
+            Push-Location $projectRoot
+            try {
+                'APP_KEY=configured' | Set-Content '.env.example'
+                'APP_KEY=configured' | Set-Content '.env'
+                Mock Get-Command { [pscustomobject]@{ Name = 'git' } } -ParameterFilter { $Name -eq 'git' }
+                Mock Test-GitRepo { $true }
+                Mock Get-TrackedRiskFiles { @('.env', 'certs/private.key') }
+                Mock Test-GitTrackedFile { $true }
+                Mock Test-GitIgnoredFile { $false }
+
+                $result = env-check -PassThru 6>&1 | Where-Object { $_ -is [pscustomobject] -and $_.PSObject.Properties.Name -contains 'TrackedRiskFiles' }
+
+                $result.IsValid | Should -BeFalse
+                $result.TrackedRiskFiles | Should -Contain '.env'
+                $result.TrackedRiskFiles | Should -Contain 'certs/private.key'
+                $result.Warnings -join ' ' | Should -Match 'ignore do Git'
+            } finally {
+                Pop-Location
+            }
+        }
     }
 }
 

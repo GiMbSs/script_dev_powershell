@@ -80,7 +80,7 @@ function Invoke-ManagedProfileBlockUpdate {
 
 Write-Host ''
 Write-Host '  ========================================' -ForegroundColor Cyan
-Write-Host '  Instalador DevShortcuts v2.2' -ForegroundColor Cyan
+Write-Host '  Instalador DevShortcuts v2.3' -ForegroundColor Cyan
 Write-Host '  ========================================' -ForegroundColor Cyan
 Write-Host ''
 

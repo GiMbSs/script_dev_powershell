@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0
+
+- Novo `dev-doctor` para diagnosticar ferramentas, repositório, virtualenv, PATH e permissões.
+- Novos `dev-run`, `dev-test`, `dev-lint` e `dev-format`, com seleção por lockfile e falha explícita quando o gerenciador esperado não existe.
+- Novo `env-check` para comparar `.env` e `.env.example`, detectar placeholders, duplicatas e possíveis segredos rastreados sem exibir valores.
+- Cobertura Pester ampliada para os novos fluxos em Windows PowerShell 5.1 e PowerShell 7.
+
 ## 2.2.0
 
 - Migração da implementação para módulo PowerShell com manifesto e exports explícitos.

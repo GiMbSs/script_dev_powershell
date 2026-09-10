@@ -1,6 +1,6 @@
 @{
     RootModule = 'DevShortcuts.psm1'
-    ModuleVersion = '2.2.0'
+    ModuleVersion = '2.3.0'
     GUID = '37c0400b-53f8-4e9e-aa89-c10e84030373'
     Author = 'DevShortcuts'
     CompanyName = 'Community'
@@ -12,7 +12,7 @@
         'devhelp',
         'gs', 'ga', 'gcom', 'gpush', 'gpull', 'glog', 'gb', 'gco', 'gdiff', 'gnew', 'ginit',
         'dps', 'dpsa', 'dimg', 'dup', 'ddown', 'drestart', 'dlogs', 'dexec', 'dclean', 'dinit',
-        'env-new', 'env-edit', 'env-show', 'env-copy',
+        'env-new', 'env-edit', 'env-show', 'env-copy', 'env-check',
         'serve', 'deps', 'mkproj', 'pyvenv', 'port', 'dev-doctor', 'dev-run', 'dev-test', 'dev-lint', 'dev-format',
         'myip', 'flush-dns', 'sysinfo', 'recycle', 'path-edit',
         'dj-start', 'dj-app', 'flask-new', 'fastapi-new', 'api-test',

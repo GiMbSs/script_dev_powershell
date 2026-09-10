@@ -1,10 +1,10 @@
-# DevShortcuts v2.2
+# DevShortcuts v2.3
 
-**66 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
+**67 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
 
 Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e utilitários do sistema.
 
-> **Novidade na v2.2:** módulo PowerShell com helpers privados, instalação transacional com backup de perfil, operações destrutivas com `-WhatIf`/`-Confirm`, validação real de exit codes, geradores protegidos contra sobrescrita e testes automatizados em Windows PowerShell 5.1 e PowerShell 7.
+> **Novidade na v2.3:** diagnóstico consolidado com `dev-doctor`, comandos unificados de execução/qualidade que respeitam lockfiles e validação segura de `.env` com `env-check`.
 
 ---
 
@@ -93,13 +93,14 @@ Gerenciamento de containers e Docker Compose com geração inteligente de arquiv
 
 ---
 
-### .env (4 atalhos)
+### .env (5 atalhos)
 Gerenciamento seguro de variáveis de ambiente.
 
 - `env-new [destino]` - Cria `.env` completo com template padrão e chaves seguras geradas automaticamente.
 - `env-edit [arquivo]` - Abre o arquivo `.env` no VS Code ou Notepad.
 - `env-show [arquivo]` - Exibe o `.env` no terminal mascarando senhas e chaves sensíveis (`PASSWORD`, `SECRET`, `KEY`, `TOKEN`, `AUTH`).
 - `env-copy [src] [dst]` - Copia `.env.example` para `.env` com confirmação de sobrescrita.
+- `env-check [-File .env] [-ExampleFile .env.example] [-Strict] [-PassThru]` - Compara chaves ausentes/extras, aponta placeholders e duplicatas e detecta possíveis arquivos sensíveis rastreados pelo Git sem revelar valores.
 
 ---
 
