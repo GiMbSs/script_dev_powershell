@@ -18,15 +18,15 @@ $Script:Version = '2.1.0'
 
 function global:Enable-Venv {
     param([string]$Path)
-    if ($Path -and (Test-Path "$Path\Scripts\Activate.ps1")) {
+    if ($Path -and (Test-Path -LiteralPath $Path -PathType Container) -and (Test-Path -LiteralPath (Join-Path $Path 'Scripts\Activate.ps1') -PathType Leaf)) {
         Write-Host "Ativando venv ($Path)..." -ForegroundColor Green
-        . "$Path\Scripts\Activate.ps1"
+        . (Join-Path $Path 'Scripts\Activate.ps1')
         return $true
     }
-    foreach ($v in @(".venv", "venv", "env", ".env")) {
-        if (Test-Path "$v\Scripts\Activate.ps1") {
+    foreach ($v in @('.venv', 'venv', 'env')) {
+        if ((Test-Path -LiteralPath $v -PathType Container) -and (Test-Path -LiteralPath (Join-Path $v 'Scripts\Activate.ps1') -PathType Leaf)) {
             Write-Host "Ativando $v..." -ForegroundColor Green
-            . ".\$v\Scripts\Activate.ps1"
+            . (Join-Path $v 'Scripts\Activate.ps1')
             return $true
         }
     }
@@ -87,8 +87,14 @@ function global:Get-ProjectType {
 }
 
 function global:Get-VenvPath {
-    foreach ($v in @(".venv", "venv", "env", ".env")) {
-        if (Test-Path $v) { return $v }
+    foreach ($v in @('.venv', 'venv', 'env')) {
+        $pythonExe = Join-Path $v 'Scripts\python.exe'
+        $activateScript = Join-Path $v 'Scripts\Activate.ps1'
+        if ((Test-Path -LiteralPath $v -PathType Container) -and
+            (Test-Path -LiteralPath $pythonExe -PathType Leaf) -and
+            (Test-Path -LiteralPath $activateScript -PathType Leaf)) {
+            return $v
+        }
     }
     return $null
 }
@@ -762,15 +768,13 @@ function global:gpush {
     if (-not $Branch) {
         $Branch = Get-CurrentBranch
     }
-    if (-not $Remote) {
-        $Remote = Get-RemoteUrl
-        if (-not $Remote) {
-            $RemoteName = 'origin'
-        } else {
-            $RemoteName = 'origin'
-        }
-    } else {
-        $RemoteName = $Remote
+    $remoteWasExplicit = $PSBoundParameters.ContainsKey('Remote')
+    $branchWasExplicit = $PSBoundParameters.ContainsKey('Branch')
+    $RemoteName = if ($Remote) { $Remote } else { 'origin' }
+
+    if (-not $Branch) {
+        Write-Host 'Nao foi possivel determinar a branch atual (HEAD destacado?)' -ForegroundColor Red
+        return
     }
     
     $configuredRemote = Get-RemoteUrl $RemoteName
@@ -799,6 +803,8 @@ function global:gpush {
     if (-not $tracking) {
         Write-Host 'Configurando upstream...' -ForegroundColor Yellow
         git push -u $RemoteName $Branch
+    } elseif ($remoteWasExplicit -or $branchWasExplicit) {
+        git push $RemoteName $Branch
     } else {
         git push
     }
@@ -814,10 +820,13 @@ function global:gpull {
     if (-not $Branch) {
         $Branch = Get-CurrentBranch
     }
-    if (-not $Remote) {
-        $RemoteName = 'origin'
-    } else {
-        $RemoteName = $Remote
+    $remoteWasExplicit = $PSBoundParameters.ContainsKey('Remote')
+    $branchWasExplicit = $PSBoundParameters.ContainsKey('Branch')
+    $RemoteName = if ($Remote) { $Remote } else { 'origin' }
+
+    if (-not $Branch) {
+        Write-Host 'Nao foi possivel determinar a branch atual (HEAD destacado?)' -ForegroundColor Red
+        return
     }
     
     $configuredRemote = Get-RemoteUrl $RemoteName
@@ -830,9 +839,8 @@ function global:gpull {
     Write-Host "Branch: $Branch" -ForegroundColor Cyan
     
     $tracking = git rev-parse --abbrev-ref ('@{upstream}') 2>$null
-    if (-not $tracking) {
-        Write-Host 'Configurando upstream...' -ForegroundColor Yellow
-        git pull -u $RemoteName $Branch
+    if (-not $tracking -or $remoteWasExplicit -or $branchWasExplicit) {
+        git pull $RemoteName $Branch
     } else {
         git pull
     }
@@ -1169,7 +1177,7 @@ function global:dinit {
     Write-Host ('  ' + ('=' * 45)) -ForegroundColor DarkGray
     Write-Host ''
     
-    if (Test-Path "Dockerfile" -or Test-Path "docker-compose.yml") {
+    if ((Test-Path 'Dockerfile') -or (Test-Path 'docker-compose.yml')) {
         $ovr = Read-Host '  Arquivos Dockerfile/docker-compose ja existem. Sobrescrever? [s/N]'
         if ($ovr -ne 's' -and $ovr -ne 'S') {
             Write-Host '  Operacao cancelada' -ForegroundColor Yellow
@@ -2469,24 +2477,24 @@ function global:ml-env {
         $Preset = Read-Host '  Opcao [1]'
     }
     
-    $coreLibs = "numpy pandas scikit-learn matplotlib seaborn jupyter"
+    $coreLibs = @('numpy', 'pandas', 'scikit-learn', 'matplotlib', 'seaborn', 'jupyter')
     
     switch ($Preset) {
         '2' {
             Write-Host 'Instalando Core ML + PyTorch...' -ForegroundColor Cyan
-            pip install $coreLibs torch torchvision
+            pip install @coreLibs torch torchvision
         }
         '3' {
             Write-Host 'Instalando Core ML + TensorFlow...' -ForegroundColor Cyan
-            pip install $coreLibs tensorflow
+            pip install @coreLibs tensorflow
         }
         '4' {
             Write-Host 'Instalando ambiente completo...' -ForegroundColor Cyan
-            pip install $coreLibs torch torchvision tensorflow
+            pip install @coreLibs torch torchvision tensorflow
         }
         default {
             Write-Host 'Instalando Core ML...' -ForegroundColor Cyan
-            pip install $coreLibs
+            pip install @coreLibs
         }
     }
     
@@ -2805,23 +2813,76 @@ function global:py-calc {
         return
     }
     
+    if ($Expr.Length -gt 500) {
+        Write-Host 'Expressao muito longa (maximo: 500 caracteres)' -ForegroundColor Red
+        return
+    }
+
     $hasPython = Get-Command python -ErrorAction SilentlyContinue
-    if ($hasPython) {
-        try {
-            $pyRes = python -c "import sys, math; from math import *; print(eval(sys.argv[1]))" $Expr
-            Write-Host "Resultado: $pyRes" -ForegroundColor Green
-            return
-        } catch {}
+    if (-not $hasPython) {
+        Write-Host 'Python nao encontrado no PATH' -ForegroundColor Red
+        return
     }
-    
-    try {
-        $cleanExpr = $Expr -replace '\*\*', '^'
-        $dt = New-Object System.Data.DataTable
-        $result = $dt.Compute($cleanExpr, "")
-        Write-Host "Resultado: $result" -ForegroundColor Green
-    } catch {
-        Write-Host 'Expressao invalida' -ForegroundColor Red
+
+    # O parser AST aceita apenas numeros, operadores matematicos e funcoes explicitamente permitidas.
+    $pythonCode = @'
+import ast
+import math
+import operator
+import sys
+
+BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+FUNCTIONS = {
+    "abs": abs,
+    "round": round,
+    "min": min,
+    "max": max,
+    "sqrt": math.sqrt,
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "log": math.log,
+    "log10": math.log10,
+    "exp": math.exp,
+}
+CONSTANTS = {"pi": math.pi, "e": math.e, "tau": math.tau}
+
+def calculate(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return node.value
+    if isinstance(node, ast.BinOp) and type(node.op) in BIN_OPS:
+        left = calculate(node.left)
+        right = calculate(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > 10000:
+            raise ValueError("expoente fora do limite")
+        return BIN_OPS[type(node.op)](left, right)
+    if isinstance(node, ast.UnaryOp) and type(node.op) in UNARY_OPS:
+        return UNARY_OPS[type(node.op)](calculate(node.operand))
+    if isinstance(node, ast.Name) and node.id in CONSTANTS:
+        return CONSTANTS[node.id]
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in FUNCTIONS and not node.keywords:
+        return FUNCTIONS[node.func.id](*(calculate(arg) for arg in node.args))
+    raise ValueError("elemento nao permitido")
+
+expression = sys.argv[1].replace("^", "**")
+print(calculate(ast.parse(expression, mode="eval").body))
+'@
+
+    $result = python -c $pythonCode $Expr 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Expressao invalida ou nao permitida' -ForegroundColor Red
+        return
     }
+    Write-Host "Resultado: $result" -ForegroundColor Green
 }
 
 function global:py-json {
