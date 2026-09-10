@@ -13,9 +13,9 @@ Describe 'Manifesto e superficie publica' {
         (Test-ModuleManifest $ManifestPath).Version.ToString() | Should -Be '2.2.0'
     }
 
-    It 'exporta 62 atalhos e devhelp' {
+    It 'exporta 66 atalhos e devhelp' {
         $commands = @(Get-Command -Module DevShortcuts -CommandType Function)
-        $commands.Count | Should -Be 63
+        $commands.Count | Should -Be 67
         $commands.Name | Should -Contain 'devhelp'
         $commands.Name | Should -Contain 'dev-doctor'
     }
@@ -23,6 +23,73 @@ Describe 'Manifesto e superficie publica' {
     It 'mantem helpers privados' {
         Get-Command Get-VenvPath -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         Get-Command Invoke-DevExternal -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Comandos unificados de projeto' {
+    It 'usa uv para testes quando o projeto possui uv.lock' {
+        InModuleScope DevShortcuts -Parameters @{ Root = $TestDrive } {
+            param($Root)
+            $projectRoot = Join-Path $Root 'python-uv'
+            New-Item -ItemType Directory -Path $projectRoot -Force | Out-Null
+            Push-Location $projectRoot
+            try {
+                '' | Set-Content 'pyproject.toml'
+                '' | Set-Content 'uv.lock'
+                Mock Get-Command { [pscustomobject]@{ Name = 'uv' } } -ParameterFilter { $Name -eq 'uv' }
+                Mock Invoke-DevExternal {}
+
+                dev-test
+
+                Should -Invoke Invoke-DevExternal -Times 1 -ParameterFilter {
+                    $Command -eq 'uv' -and ($Arguments -join ' ') -eq 'run python -m pytest'
+                }
+            } finally {
+                Pop-Location
+            }
+        }
+    }
+
+    It 'usa pnpm e o script lint quando existe pnpm-lock.yaml' {
+        InModuleScope DevShortcuts -Parameters @{ Root = $TestDrive } {
+            param($Root)
+            $projectRoot = Join-Path $Root 'node-pnpm'
+            New-Item -ItemType Directory -Path $projectRoot -Force | Out-Null
+            Push-Location $projectRoot
+            try {
+                '{"scripts":{"lint":"eslint ."}}' | Set-Content 'package.json'
+                '' | Set-Content 'pnpm-lock.yaml'
+                Mock Get-Command { [pscustomobject]@{ Name = 'pnpm' } } -ParameterFilter { $Name -eq 'pnpm' }
+                Mock Invoke-DevExternal {}
+
+                dev-lint
+
+                Should -Invoke Invoke-DevExternal -Times 1 -ParameterFilter {
+                    $Command -eq 'pnpm' -and ($Arguments -join ' ') -eq 'run lint'
+                }
+            } finally {
+                Pop-Location
+            }
+        }
+    }
+
+    It 'nao improvisa um comando Node quando o script solicitado nao existe' {
+        InModuleScope DevShortcuts -Parameters @{ Root = $TestDrive } {
+            param($Root)
+            $projectRoot = Join-Path $Root 'node-missing-script'
+            New-Item -ItemType Directory -Path $projectRoot -Force | Out-Null
+            Push-Location $projectRoot
+            try {
+                '{"scripts":{"test":"vitest"}}' | Set-Content 'package.json'
+                Mock Get-Command { [pscustomobject]@{ Name = 'npm' } } -ParameterFilter { $Name -eq 'npm' }
+                Mock Invoke-DevExternal {}
+
+                { dev-format } | Should -Throw "*script 'format'*"
+                Should -Invoke Invoke-DevExternal -Times 0
+            } finally {
+                Pop-Location
+            }
+        }
     }
 }
 

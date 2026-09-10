@@ -1,6 +1,6 @@
 # DevShortcuts v2.2
 
-**62 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
+**66 atalhos PowerShell de alta produtividade** para acelerar tarefas cotidianas de desenvolvimento no Windows.
 
 Coleção abrangente de comandos para Git, Docker, Python, Django, Flask, FastAPI, Data Science, Machine Learning e utilitários do sistema.
 
@@ -103,7 +103,7 @@ Gerenciamento seguro de variáveis de ambiente.
 
 ---
 
-### Dev (6 atalhos)
+### Dev (10 atalhos)
 Servidores locais, pacotes e gerenciamento de processos.
 
 - `serve [porta]` - Inicia servidor de desenvolvimento com detecção automática de framework (Django, FastAPI, Flask, Node.js, HTML) na porta desejada (padrão: `8000`).
@@ -114,6 +114,12 @@ Servidores locais, pacotes e gerenciamento de processos.
   - Exibe **Nome do Processo** (`node.exe`, `python.exe`, `postgres.exe`, etc.), PID, Estado e Caminho do executável.
   - Oferece opção interativa ou flag `-Kill` para encerrar o processo travado na porta.
 - `dev-doctor [-PassThru]` - Diagnostica PowerShell, Git, Docker, Python, Node.js, uv, repositório Git, virtualenv, PATH e permissão de escrita; pode retornar resultado estruturado para automação.
+- `dev-run [args]` - Executa `dev`/`start` em Node.js ou o ponto de entrada reconhecido em Python.
+- `dev-test [args]` - Executa o script `test` do Node.js ou `python -m pytest`.
+- `dev-lint [args]` - Executa o script `lint` do Node.js ou `python -m ruff check .`.
+- `dev-format [args]` - Executa o script `format` do Node.js ou `python -m ruff format .`.
+
+Os comandos unificados respeitam `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`, `uv.lock`, `poetry.lock` e `Pipfile`. Se o gerenciador exigido não estiver disponível, o comando informa o problema sem instalar pacotes nem trocar de ferramenta silenciosamente.
 
 ---
 

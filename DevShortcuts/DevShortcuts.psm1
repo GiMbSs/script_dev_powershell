@@ -203,6 +203,147 @@ function Get-DevVenvDiagnostic {
     return [pscustomobject]@{ Name = 'Virtualenv'; Status = 'WARN'; Detail = 'Nenhum ambiente virtual detectado' }
 }
 
+function Get-NodeProjectInfo {
+    if (-not (Test-Path -LiteralPath 'package.json' -PathType Leaf)) {
+        return $null
+    }
+    try {
+        $package = Get-Content -LiteralPath 'package.json' -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        throw "package.json invalido: $($_.Exception.Message)"
+    }
+
+    $manager = $null
+    if (Test-Path -LiteralPath 'pnpm-lock.yaml' -PathType Leaf) {
+        $manager = 'pnpm'
+    } elseif (Test-Path -LiteralPath 'yarn.lock' -PathType Leaf) {
+        $manager = 'yarn'
+    } elseif (Test-Path -LiteralPath 'package-lock.json' -PathType Leaf) {
+        $manager = 'npm'
+    } elseif ($package.packageManager -match '^(pnpm|yarn|npm)@') {
+        $manager = $Matches[1]
+    } else {
+        $manager = 'npm'
+    }
+
+    if (-not (Get-Command $manager -ErrorAction SilentlyContinue)) {
+        throw "O projeto requer '$manager', mas o executavel nao foi encontrado no PATH."
+    }
+    return [pscustomobject]@{ Package = $package; Manager = $manager }
+}
+
+function Get-PythonProjectRunner {
+    $command = 'python'
+    $prefix = @()
+
+    if (Test-Path -LiteralPath 'uv.lock' -PathType Leaf) {
+        $command = 'uv'
+        $prefix = @('run', 'python')
+    } elseif (Test-Path -LiteralPath 'poetry.lock' -PathType Leaf) {
+        $command = 'poetry'
+        $prefix = @('run', 'python')
+    } elseif ((Test-Path -LiteralPath 'Pipfile.lock' -PathType Leaf) -or (Test-Path -LiteralPath 'Pipfile' -PathType Leaf)) {
+        $command = 'pipenv'
+        $prefix = @('run', 'python')
+    } elseif ($env:VIRTUAL_ENV) {
+        $activePython = Join-Path $env:VIRTUAL_ENV 'Scripts\python.exe'
+        if (Test-Path -LiteralPath $activePython -PathType Leaf) { $command = $activePython }
+    } else {
+        $venvPath = Get-VenvPath
+        if ($venvPath) { $command = Join-Path $venvPath 'Scripts\python.exe' }
+    }
+
+    if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
+        throw "O projeto requer '$command', mas o executavel nao foi encontrado."
+    }
+    return [pscustomobject]@{ Command = $command; Prefix = @($prefix) }
+}
+
+function Invoke-NodeProjectScript {
+    param(
+        [Parameter(Mandatory)] [pscustomobject]$ProjectInfo,
+        [Parameter(Mandatory)] [string]$ScriptName,
+        [string[]]$Arguments = @()
+    )
+
+    $scriptNames = @()
+    if ($ProjectInfo.Package.scripts) { $scriptNames = @($ProjectInfo.Package.scripts.PSObject.Properties.Name) }
+    if ($scriptNames -notcontains $ScriptName) {
+        throw "O script '$ScriptName' nao existe em package.json."
+    }
+    $commandArguments = @('run', $ScriptName) + @($Arguments)
+    Write-Host "Executando: $($ProjectInfo.Manager) run $ScriptName" -ForegroundColor Cyan
+    Invoke-DevExternal -Command $ProjectInfo.Manager -Arguments $commandArguments
+}
+
+function Invoke-PythonProjectCommand {
+    param([Parameter(Mandatory)] [string[]]$Arguments)
+    $runner = Get-PythonProjectRunner
+    $commandArguments = @($runner.Prefix) + @($Arguments)
+    Write-Host "Executando: $($runner.Command) $($commandArguments -join ' ')" -ForegroundColor Cyan
+    Invoke-DevExternal -Command $runner.Command -Arguments $commandArguments
+}
+
+function Test-PythonProject {
+    return (
+        (Test-Path -LiteralPath 'manage.py' -PathType Leaf) -or
+        (Test-Path -LiteralPath 'pyproject.toml' -PathType Leaf) -or
+        (Test-Path -LiteralPath 'requirements.txt' -PathType Leaf) -or
+        (Test-Path -LiteralPath 'Pipfile' -PathType Leaf) -or
+        (Test-Path -LiteralPath 'main.py' -PathType Leaf) -or
+        (Test-Path -LiteralPath 'app.py' -PathType Leaf) -or
+        (Test-Path -LiteralPath 'src\main.py' -PathType Leaf)
+    )
+}
+
+function Invoke-ProjectAction {
+    param(
+        [Parameter(Mandatory)] [ValidateSet('run', 'test', 'lint', 'format')] [string]$Action,
+        [string[]]$Arguments = @()
+    )
+
+    if (Test-Path -LiteralPath 'package.json' -PathType Leaf) {
+        $nodeProject = Get-NodeProjectInfo
+        if ($Action -eq 'run') {
+            $scripts = @()
+            if ($nodeProject.Package.scripts) { $scripts = @($nodeProject.Package.scripts.PSObject.Properties.Name) }
+            if ($scripts -contains 'dev') {
+                Invoke-NodeProjectScript -ProjectInfo $nodeProject -ScriptName 'dev' -Arguments $Arguments
+            } elseif ($scripts -contains 'start') {
+                Invoke-NodeProjectScript -ProjectInfo $nodeProject -ScriptName 'start' -Arguments $Arguments
+            } else {
+                throw "Nenhum script 'dev' ou 'start' existe em package.json."
+            }
+        } else {
+            Invoke-NodeProjectScript -ProjectInfo $nodeProject -ScriptName $Action -Arguments $Arguments
+        }
+        return
+    }
+
+    if (-not (Test-PythonProject)) {
+        throw 'Tipo de projeto nao reconhecido. Esperado package.json ou um projeto Python.'
+    }
+
+    switch ($Action) {
+        'run' {
+            if (Test-Path -LiteralPath 'manage.py' -PathType Leaf) {
+                Invoke-PythonProjectCommand -Arguments (@('manage.py', 'runserver') + @($Arguments))
+            } elseif (Test-Path -LiteralPath 'main.py' -PathType Leaf) {
+                Invoke-PythonProjectCommand -Arguments (@('main.py') + @($Arguments))
+            } elseif (Test-Path -LiteralPath 'app.py' -PathType Leaf) {
+                Invoke-PythonProjectCommand -Arguments (@('app.py') + @($Arguments))
+            } elseif (Test-Path -LiteralPath 'src\main.py' -PathType Leaf) {
+                Invoke-PythonProjectCommand -Arguments (@('src\main.py') + @($Arguments))
+            } else {
+                throw 'Nenhum ponto de entrada Python reconhecido (manage.py, main.py, app.py ou src/main.py).'
+            }
+        }
+        'test' { Invoke-PythonProjectCommand -Arguments (@('-m', 'pytest') + @($Arguments)) }
+        'lint' { Invoke-PythonProjectCommand -Arguments (@('-m', 'ruff', 'check', '.') + @($Arguments)) }
+        'format' { Invoke-PythonProjectCommand -Arguments (@('-m', 'ruff', 'format', '.') + @($Arguments)) }
+    }
+}
+
 # ============================================================
 #  AJUDA
 # ============================================================
@@ -255,6 +396,10 @@ function Show-DevHelp {
             'serve' { Show-ServeHelp }
             'deps' { Show-DepsHelp }
             'dev-doctor' { Show-DevDoctorHelp }
+            'dev-run' { Show-DevActionHelp -CommandName 'dev-run' -Description 'Executa o projeto detectado' }
+            'dev-test' { Show-DevActionHelp -CommandName 'dev-test' -Description 'Executa os testes do projeto' }
+            'dev-lint' { Show-DevActionHelp -CommandName 'dev-lint' -Description 'Executa o lint do projeto' }
+            'dev-format' { Show-DevActionHelp -CommandName 'dev-format' -Description 'Formata o projeto' }
             default {
                 Write-Host ''
                 Write-Host ('  [' + $Group + '] nao encontrado') -ForegroundColor Red
@@ -283,7 +428,7 @@ function Show-DevHelp {
     Write-Host '  ' -NoNewline; Write-Host 'git          11        ' -ForegroundColor Green -NoNewline; Write-Host 'Comandos Git inteligentes [status, commit, push...]'
     Write-Host '  ' -NoNewline; Write-Host 'docker       10        ' -ForegroundColor Green -NoNewline; Write-Host 'Gerenciar containers, compose e templates'
     Write-Host '  ' -NoNewline; Write-Host 'env          4         ' -ForegroundColor Green -NoNewline; Write-Host 'Arquivos .env e mascaramento seguro de variaveis'
-    Write-Host '  ' -NoNewline; Write-Host 'dev          6         ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, dependencias, portas, servidores e diagnostico'
+    Write-Host '  ' -NoNewline; Write-Host 'dev          10        ' -ForegroundColor Green -NoNewline; Write-Host 'Projeto, dependencias, qualidade e diagnostico'
     Write-Host '  ' -NoNewline; Write-Host 'sys          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Utilidades do sistema [IP, DNS, CPU, PATH]'
     Write-Host '  ' -NoNewline; Write-Host 'web          5         ' -ForegroundColor Green -NoNewline; Write-Host 'Django, Flask, FastAPI e testes HTTP'
     Write-Host '  ' -NoNewline; Write-Host 'data         4         ' -ForegroundColor Green -NoNewline; Write-Host 'Jupyter, CSV nativo/pandas, inspecao de dados'
@@ -363,6 +508,10 @@ function Show-DevHelpGroup {
     Write-Host '  ' -NoNewline; Write-Host 'pyvenv [nome]         ' -ForegroundColor Green -NoNewline; Write-Host 'Cria e ativa virtualenv (.venv/venv)'
     Write-Host '  ' -NoNewline; Write-Host 'port [porta] [-Kill]  ' -ForegroundColor Green -NoNewline; Write-Host 'Inspeciona porta (mostra processo e opcao de matar)'
     Write-Host '  ' -NoNewline; Write-Host 'dev-doctor [-PassThru]' -ForegroundColor Green -NoNewline; Write-Host 'Diagnostica ferramentas, PATH, venv e permissoes'
+    Write-Host '  ' -NoNewline; Write-Host 'dev-run [args]        ' -ForegroundColor Green -NoNewline; Write-Host 'Executa o projeto com o gerenciador detectado'
+    Write-Host '  ' -NoNewline; Write-Host 'dev-test [args]       ' -ForegroundColor Green -NoNewline; Write-Host 'Executa testes Python ou Node.js'
+    Write-Host '  ' -NoNewline; Write-Host 'dev-lint [args]       ' -ForegroundColor Green -NoNewline; Write-Host 'Executa lint Python ou Node.js'
+    Write-Host '  ' -NoNewline; Write-Host 'dev-format [args]     ' -ForegroundColor Green -NoNewline; Write-Host 'Formata codigo Python ou Node.js'
     Write-Host ''
 }
 
@@ -783,6 +932,19 @@ function Show-DevDoctorHelp {
     Write-Host 'dev-doctor [-PassThru]' -ForegroundColor Green
     Write-Host '  Verifica PowerShell, Git, Docker, Python, Node, uv, PATH, venv e escrita.'
     Write-Host '  -PassThru retorna um objeto estruturado para automacao.' -ForegroundColor DarkGray
+    Write-Host ''
+}
+
+function Show-DevActionHelp {
+    param([string]$CommandName, [string]$Description)
+    Write-Host ''
+    Write-Host "  $CommandName - $Description" -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 58)) -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  Uso: ' -NoNewline -ForegroundColor White
+    Write-Host "$CommandName [argumentos adicionais]" -ForegroundColor Green
+    Write-Host '  Node.js: pnpm/yarn/npm conforme lockfile; usa scripts do package.json.'
+    Write-Host '  Python: uv/poetry/pipenv conforme lockfile; fallback para venv/python.'
     Write-Host ''
 }
 
@@ -3253,6 +3415,26 @@ function py-hash {
 #  ALIAS PRINCIPAL
 # ============================================================
 
+function dev-run {
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]]$Arguments = @())
+    Invoke-ProjectAction -Action 'run' -Arguments $Arguments
+}
+
+function dev-test {
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]]$Arguments = @())
+    Invoke-ProjectAction -Action 'test' -Arguments $Arguments
+}
+
+function dev-lint {
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]]$Arguments = @())
+    Invoke-ProjectAction -Action 'lint' -Arguments $Arguments
+}
+
+function dev-format {
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]]$Arguments = @())
+    Invoke-ProjectAction -Action 'format' -Arguments $Arguments
+}
+
 function dev-doctor {
     [CmdletBinding()]
     param([switch]$PassThru)
@@ -3330,7 +3512,7 @@ $publicFunctions = @(
     'gs', 'ga', 'gcom', 'gpush', 'gpull', 'glog', 'gb', 'gco', 'gdiff', 'gnew', 'ginit',
     'dps', 'dpsa', 'dimg', 'dup', 'ddown', 'drestart', 'dlogs', 'dexec', 'dclean', 'dinit',
     'env-new', 'env-edit', 'env-show', 'env-copy',
-    'serve', 'deps', 'mkproj', 'pyvenv', 'port', 'dev-doctor',
+    'serve', 'deps', 'mkproj', 'pyvenv', 'port', 'dev-doctor', 'dev-run', 'dev-test', 'dev-lint', 'dev-format',
     'myip', 'flush-dns', 'sysinfo', 'recycle', 'path-edit',
     'dj-start', 'dj-app', 'flask-new', 'fastapi-new', 'api-test',
     'jup', 'nb-new', 'csv-view', 'data-check',

@@ -13,7 +13,7 @@
         'gs', 'ga', 'gcom', 'gpush', 'gpull', 'glog', 'gb', 'gco', 'gdiff', 'gnew', 'ginit',
         'dps', 'dpsa', 'dimg', 'dup', 'ddown', 'drestart', 'dlogs', 'dexec', 'dclean', 'dinit',
         'env-new', 'env-edit', 'env-show', 'env-copy',
-        'serve', 'deps', 'mkproj', 'pyvenv', 'port', 'dev-doctor',
+        'serve', 'deps', 'mkproj', 'pyvenv', 'port', 'dev-doctor', 'dev-run', 'dev-test', 'dev-lint', 'dev-format',
         'myip', 'flush-dns', 'sysinfo', 'recycle', 'path-edit',
         'dj-start', 'dj-app', 'flask-new', 'fastapi-new', 'api-test',
         'jup', 'nb-new', 'csv-view', 'data-check',
